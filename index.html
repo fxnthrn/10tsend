@@ -164,6 +164,25 @@ td.z{color:var(--mute)}
 svg{width:100%;height:auto;display:block}
 .empty{text-align:center;color:var(--mute);padding:32px 8px}
 
+.hs{padding:6px 14px}
+.hsr{display:grid;grid-template-columns:30px 1fr auto;gap:2px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.hsr:last-child{border-bottom:0}
+.hsr .rk{font-size:20px;text-align:center;font-weight:700;color:var(--mute)}
+.hsr .nm{display:flex;flex-direction:column;line-height:1.2}
+.hsr .nm small{color:var(--mute);font-size:12px}
+.hsr .vl{font-weight:800;font-size:17px}
+.hsr .hb{grid-column:2/4;height:6px;border-radius:6px;background:var(--line);overflow:hidden;display:block}
+.hsr .hb u{display:block;height:100%;width:0;border-radius:6px;background:var(--accent);transition:width .9s cubic-bezier(.2,.8,.2,1);text-decoration:none}
+.hsr.me .nm b{color:var(--accent)}
+.adm{display:grid;gap:8px}
+.adm small{display:block;color:var(--mute);font-size:12px}
+.adm .row{display:flex;gap:8px}.adm .row .primary{flex:1}
+.adm select{width:100%;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+html[data-theme] .login .card .mute,html[data-theme] .login .card p{color:var(--mute)}
+html[data-theme] .login .card h2{color:var(--ink)}
+html[data-theme] .adm select{background:var(--deep);color:var(--ink);border-color:var(--line2)}
+.mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
 html[data-theme="night"]{--bg:#171230;--card:#241d4a;--card2:#2f2761;--deep:#171230;--line:#372e70;--line2:#42387f;--ink:#f6f2ff;--mute:#a9a1d8;--accent:#c4a8ff;--accent-ink:#1b1240;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#f6f2ff;--h2:#a9a1d8;--ghost:#a9a1d8;--err:#ff9ec7;--sh:0 8px 24px rgba(0,0,0,.28)}
@@ -204,6 +223,7 @@ html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bot
 <nav id="nav" hidden>
   <button data-tab="game"><span>🎲</span>Spiel</button>
   <button data-tab="stats"><span>📊</span>Statistik</button>
+  <button data-tab="score"><span>🏆</span>Highscore</button>
   <button data-tab="history"><span>🗂️</span>Verlauf</button>
   <button data-tab="rules"><span>📜</span>Regeln</button>
 </nav>
@@ -277,12 +297,13 @@ function subscribe() {
 
 /* ---------- Auth ---------- */
 async function boot() {
+  const ftok = new URLSearchParams(location.search).get("freigabe");
+  if (ftok) return showApproval(ftok);
   const { data } = await sb.auth.getSession();
-  sb.auth.onAuthStateChange((_e, s) => { S.user = s && s.user; if (!S.user) showLogin(S.denyMsg); });
+  sb.auth.onAuthStateChange((_e, s) => { S.user = s && s.user; if (!S.user && !new URLSearchParams(location.search).get("freigabe")) showLogin(S.denyMsg); });
   if (data.session) {
     S.user = data.session.user;
-    if (await checkAllowed()) start();
-    else { S.denyMsg = "Diese E-Mail ist noch nicht freigeschaltet."; await sb.auth.signOut(); showLogin(S.denyMsg); }
+    await gate();
   } else showLogin();
 }
 let signupMode = false;
@@ -291,6 +312,7 @@ function showLogin(msg) {
   $("#app").innerHTML = `
     <form class="login" id="lf">
       <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
+      ${signupMode ? '<input id="dn" type="text" placeholder="Dein Name (so sehen dich andere)" maxlength="24" autocomplete="nickname" required>' : ""}
       <input id="em" type="email" placeholder="E-Mail" autocomplete="username" required>
       <input id="pw" type="password" placeholder="${signupMode ? "Passwort wählen (mind. 6 Zeichen)" : "Passwort"}" autocomplete="${signupMode ? "new-password" : "current-password"}" minlength="6" required>
       <div class="err" id="le">${esc(msg || "")}</div>
@@ -302,7 +324,7 @@ function showLogin(msg) {
     e.preventDefault();
     const creds = { email: $("#em").value.trim(), password: $("#pw").value };
     if (signupMode) {
-      const { data, error } = await sb.auth.signUp(creds);
+      const { data, error } = await sb.auth.signUp({ ...creds, options: { data: { display_name: $("#dn").value.trim() } } });
       if (error) return ($("#le").textContent = "Fehler: " + error.message);
       if (data.session) location.reload();
       else $("#le").textContent = "Fast fertig: Bitte bestätige den Link in der E-Mail und logge dich dann ein.";
@@ -312,23 +334,67 @@ function showLogin(msg) {
     }
   };
 }
-async function checkAllowed() {
-  const { data, error } = await sb.rpc("is_allowed");
-  return !error && data === true;
+/* Profil prüfen: freigegeben -> App, sonst Wartebildschirm */
+async function gate() {
+  const { data, error } = await sb.from("profiles").select("*").eq("user_id", S.user.id).maybeSingle();
+  if (error || !data) { S.denyMsg = "Konto nicht gefunden. Bitte neu registrieren."; await sb.auth.signOut(); return showLogin(S.denyMsg); }
+  S.profile = data;
+  if (data.status === "approved") return start();
+  showWaiting(data);
+}
+function showWaiting(pr) {
+  $("#nav").hidden = true;
+  const rej = pr.status === "rejected";
+  $("#app").innerHTML = `
+    <div class="login">
+      <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:42px">${rej ? "🚫" : "⏳"}</div>
+        <h2 style="margin:8px 0">${rej ? "Zugang nicht freigegeben" : "Fast geschafft, " + esc(pr.display_name || "")}</h2>
+        <p class="small mute" style="margin:0">${rej ? "Dein Konto wurde nicht freigeschaltet." : "Dein Konto wartet auf Freigabe. Sobald es freigegeben ist, kannst du loslegen."}</p>
+      </div>
+      ${rej ? "" : '<button class="primary" id="recheck">Neu prüfen</button>'}
+      <button class="ghost" id="logout">Abmelden</button>
+    </div>`;
+  const rc = $("#recheck"); if (rc) rc.onclick = () => gate();
+  $("#logout").onclick = async () => { await sb.auth.signOut(); location.href = location.pathname; };
+}
+/* Freigabe-Seite: öffnet sich über den Link in der Mail */
+async function showApproval(tok) {
+  $("#nav").hidden = true;
+  const box = h => ($("#app").innerHTML = `<div class="login"><div class="loginlogo">${logoSvg(88)}<div class="wm">10<span>τ</span>SEND</div></div>${h}</div>`);
+  box('<p class="mute" style="text-align:center">Lade …</p>');
+  const { data, error } = await sb.rpc("approval_info", { p_token: tok });
+  const info = data && data[0];
+  if (error || !info) return box('<div class="card" style="text-align:center"><p style="margin:0">Dieser Link ist ungültig.</p></div><button class="ghost" id="home">Zur App</button>'), $("#home").onclick = () => (location.href = location.pathname);
+  if (info.status !== "pending") return box(`<div class="card" style="text-align:center"><div style="font-size:42px">${info.status === "approved" ? "✅" : "🚫"}</div><p style="margin:8px 0 0"><b>${esc(info.display_name || info.email)}</b> ist bereits ${info.status === "approved" ? "freigegeben" : "abgelehnt"}.</p></div><button class="ghost" id="home">Zur App</button>`), $("#home").onclick = () => (location.href = location.pathname);
+  box(`<div class="card" style="text-align:center"><p class="small mute" style="margin:0 0 6px">Neue Anmeldung</p><h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:22px;color:var(--ink)">${esc(info.display_name || "")}</h2><p class="small mute" style="margin:6px 0 0">${esc(info.email)}</p></div>
+    <button class="primary" id="yes">Freigeben</button><button class="ghost" id="no">Ablehnen</button>`);
+  const decide = async ok => {
+    const { data: r, error: e } = await sb.rpc("approval_decide", { p_token: tok, p_approve: ok });
+    if (e) return alert("Fehler: " + e.message);
+    box(`<div class="card" style="text-align:center"><div style="font-size:42px">${r === "approved" ? "✅" : "🚫"}</div><p style="margin:8px 0 0"><b>${esc(info.display_name || info.email)}</b> wurde ${r === "approved" ? "freigegeben" : "abgelehnt"}.</p></div><button class="ghost" id="home">Zur App</button>`);
+    $("#home").onclick = () => (location.href = location.pathname);
+  };
+  $("#yes").onclick = () => decide(true); $("#no").onclick = () => decide(false);
 }
 let started = false;
 function start() { if (started) return; started = true; $("#nav").hidden = false; subscribe(); refresh(); }
 
 /* ---------- Navigation ---------- */
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; S.openGame = null; render(); window.scrollTo(0, 0); });
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  S.tab = b.dataset.tab; S.openGame = null; render(); window.scrollTo(0, 0);
+  if (S.tab === "score") loadScores(); if (S.tab === "rules") loadAdmin();
+});
 
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   const el = $("#app");
-  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewRules();
+  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewRules();
   el.innerHTML = brandBar() + body;
   bind();
-  const animate = S.tab === "stats" && _prevTab !== "stats" && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const scoreAnim = S.tab === "score" && S.scoresLoaded && !S._scoreAnim; if (scoreAnim) S._scoreAnim = true; if (S.tab !== "score") S._scoreAnim = false;
+  const animate = ((S.tab === "stats" && _prevTab !== "stats") || scoreAnim) && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   _prevTab = S.tab;
   runBars(el, animate);
   mountTs(animate);
@@ -716,11 +782,61 @@ function viewGameDetail(id) {
 }
 
 /* ---------- Ansicht: Regeln ---------- */
+/* ---------- Highscore (alle Runden, nur Zahlen) ---------- */
+async function loadScores() {
+  const { data, error } = await sb.rpc("highscores");
+  S.scores = error ? [] : data; S.scoresLoaded = true;
+  if (S.tab === "score") render();
+}
+function viewScore() {
+  if (!S.scoresLoaded) return `<h1>Highscore</h1><p class="empty">Lade …</p>`;
+  const rows = S.scores || [];
+  const board = (title, sub, key, unit) => {
+    const top = [...rows].filter(r => r[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10);
+    if (!top.length) return "";
+    const max = top[0][key];
+    return `<h2>${title}</h2><p class="small mute" style="margin:-4px 0 8px">${sub}</p>
+      <div class="card hs">${top.map((r, i) => `
+        <div class="hsr ${r.mine ? "me" : ""}">
+          <span class="rk">${["🥇", "🥈", "🥉"][i] || i + 1}</span>
+          <span class="nm"><b>${esc(r.player)}</b><small>${esc(r.runde)}</small></span>
+          <span class="vl">${fmt(r[key])}${unit}</span>
+          <i class="hb"><u data-w="${Math.round(r[key] / max * 100)}"></u></i>
+        </div>`).join("")}</div>`;
+  };
+  if (!rows.length) return `<h1>Highscore</h1><p class="empty">Noch keine beendeten Spiele. Sobald gespielt wurde, erscheinen hier die Besten.</p>`;
+  return `<h1>Highscore</h1>
+    <p class="mute small">Alle Spieler der App im Vergleich. Du siehst nur Zahlen, keine Spiele anderer. Eure Runde ist hervorgehoben.</p>
+    ${board("Meiste Spiele", "Insgesamt gespielte Spiele", "games_played", "")}
+    ${board("Höchster Siegerscore", "Meiste Punkte, mit denen ein Spiel gewonnen wurde", "best_win", "")}
+    ${board("Bester Wurf", "Höchste Punktzahl in einer einzigen Runde", "best_round", "")}`;
+}
+
+/* ---------- Freigaben (nur Admin) ---------- */
+async function loadAdmin() {
+  if (!S.profile || !S.profile.is_admin) return;
+  const [m, g] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups")]);
+  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data;
+  if (S.tab === "rules" && !isTyping()) render();
+}
+function viewAdmin() {
+  if (!S.profile || !S.profile.is_admin || !S.members) return "";
+  const pend = S.members.filter(m => m.status === "pending");
+  const rest = S.members.filter(m => m.status !== "pending");
+  const opts = ids => S.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
+  return `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
+    ${pend.map(m => `<div class="card adm"><b>${esc(m.display_name || "")}</b><small>${esc(m.email)}</small>
+      <select data-grp="${m.user_id}"><option value="">Eigene neue Runde</option>${opts()}</select>
+      <div class="row"><button class="primary" data-approve="${m.user_id}">Freigeben</button><button class="ghost" data-reject="${m.user_id}">Ablehnen</button></div></div>`).join("") || '<p class="small mute">Keine offenen Anfragen.</p>'}
+    <div class="card adm">${rest.map(m => `<div class="mem"><span><b>${esc(m.display_name || "")}</b><small>${esc(m.email)} · ${esc(m.group_name || "—")}${m.is_admin ? " · Admin" : ""}</small></span>
+      ${m.is_admin ? "" : m.status === "approved" ? `<button class="ghost" data-reject="${m.user_id}">Sperren</button>` : `<button class="ghost" data-approve="${m.user_id}">Freigeben</button>`}</div>`).join("")}</div>`;
+}
 function viewRules() {
   return `<h1>Hausregeln</h1>
     <p class="mute small">Gemeinsame Notizen. Speichert automatisch und erscheint auf beiden Handys.</p>
     <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
     <p class="small mute" id="saved"></p>
+    ${viewAdmin()}
     <h2>Punktewerte</h2>
     <div class="card rules">
       <div class="rg">Einzelne Würfel</div>
@@ -789,10 +905,20 @@ function bind() {
   const bk = $("#back"); if (bk) bk.onclick = () => { S.openGame = null; render(); };
   const dg = $("#delgame");
   if (dg) dg.onclick = async () => { if (confirm("Dieses Spiel samt Statistik endgültig löschen?")) { await sb.from("games").delete().eq("id", S.openGame); S.openGame = null; refresh(); } };
+  document.querySelectorAll("[data-approve]").forEach(b => b.onclick = async () => {
+    const sel = document.querySelector(`[data-grp="${b.dataset.approve}"]`);
+    const { error } = await sb.rpc("admin_approve", { p_user: b.dataset.approve, p_group: sel && sel.value ? sel.value : null });
+    if (error) return toast(error.message); loadAdmin();
+  });
+  document.querySelectorAll("[data-reject]").forEach(b => b.onclick = async () => {
+    if (!confirm("Diese Person ablehnen bzw. sperren?")) return;
+    const { error } = await sb.rpc("admin_reject", { p_user: b.dataset.reject });
+    if (error) return toast(error.message); loadAdmin();
+  });
   const ru = $("#rules");
   if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
     S.rules = ru.value;
-    const { error } = await sb.from("notes").upsert({ key: "house_rules", value: ru.value });
+    const { error } = await sb.from("notes").upsert({ group_id: S.profile.group_id, key: "house_rules", value: ru.value }, { onConflict: "group_id,key" });
     $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); }; }
 }
 
