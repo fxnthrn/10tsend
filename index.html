@@ -20,6 +20,7 @@
 @media (prefers-color-scheme: dark){
   :root{ --bg:#14161c; --card:#1e2129; --ink:#f1efe9; --mute:#8f94a1; --line:#2c303a; --accent:#ee5a44; }
 }
+[hidden]{display:none !important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
@@ -180,14 +181,8 @@ function render() {
 /* ---------- Spiel-Hilfen ---------- */
 const activeGame = () => S.games.filter(g => !g.ended_at).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
 const lastFinished = () => S.games.filter(g => g.ended_at).sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at))[0];
-function gameState(g) {
-  const rs = S.rounds.filter(r => r.game_id === g.id).sort(byTime);
-  const totals = {}, counts = {}, cols = {};
-  g.player_names.forEach(p => { totals[p] = 0; counts[p] = 0; cols[p] = []; });
-  rs.forEach(r => { totals[r.player] += r.points; counts[r.player]++; cols[r.player].push({ pts: r.points, total: totals[r.player] }); });
-  const next = g.player_names.reduce((a, b) => counts[b] < counts[a] ? b : a);
-  return { rs, totals, counts, cols, next };
-}
+const gs = g => gameState(g, S.rounds);
+const ptsCell = c => c ? `<td class="${c.pts <= 0 ? "z" : ""}">${c.pts === 0 ? "0" : c.pts < 0 ? "<b style='color:var(--accent)'>−" + fmt(-c.pts) + "</b>" : "+" + fmt(c.pts)} <span class="mute">· ${fmt(c.total)}</span></td>` : "<td></td>";
 
 /* ---------- Ansicht: Spiel ---------- */
 function viewGame() {
@@ -217,23 +212,26 @@ function viewNew() {
       <button class="ghost" id="reopen">↩ Wieder öffnen (letzte Runde rückgängig)</button></div>` : ""}`;
 }
 function viewActive(g) {
-  const st = gameState(g);
+  const st = gs(g);
   const maxR = Math.max(0, ...Object.values(st.counts));
   const rows = [];
   for (let i = maxR - 1; i >= 0; i--) {
     rows.push(`<tr><td>${i + 1}</td>${g.player_names.map(p => {
-      const c = st.cols[p][i];
-      return c ? `<td class="${c.pts === 0 ? "z" : ""}">${c.pts === 0 ? "0" : "+" + fmt(c.pts)} <span class="mute">· ${fmt(c.total)}</span></td>` : "<td></td>";
+      return ptsCell(st.cols[p][i]);
     }).join("")}</tr>`);
   }
   return `
     <div class="row"><h1 class="grow">Ziel ${fmt(g.target)}</h1><button class="ghost" id="abort">Abbrechen</button></div>
+    ${S.flash ? `<div class="card" style="border:2px solid var(--accent)"><b>${esc(S.flash)}</b></div>` : ""}
+    ${st.trigger ? `<div class="card" style="border:2px solid var(--accent)"><b>🏁 ${esc(st.trigger)} hat ${fmt(g.target)} erreicht.</b><br>
+      <span class="small">${st.waiting.map(esc).join(", ")} ${st.waiting.length > 1 ? "haben" : "hat"} noch einen letzten Wurf.</span>
+      <div style="margin-top:8px"><button class="ghost" id="skiplast" style="padding:6px 0">Letzten Wurf auslassen und Spiel beenden</button></div></div>` : ""}
     <div class="score">
       ${g.player_names.map((p, i) => `
         <div class="pl ${p === st.next ? "turn" : ""}" style="--c:${COLORS[i % 6]}">
-          <div class="name"><span class="dot"></span>${esc(p)} ${p === st.next ? '<span class="small mute">· ist dran</span>' : ""}</div>
+          <div class="name"><span class="dot"></span>${esc(p)} ${p === st.next ? '<span class="small mute">· ' + (st.trigger ? "letzter Wurf" : "ist dran") + '</span>' : ""}</div>
           <div class="total">${fmt(st.totals[p])}</div>
-          <div class="bar"><i style="width:${Math.min(100, st.totals[p] / g.target * 100)}%"></i></div>
+          <div class="bar"><i style="width:${Math.max(0, Math.min(100, st.totals[p] / g.target * 100))}%"></i></div>
         </div>`).join("")}
     </div>
     <h2>Runde für ${esc(st.next)}</h2>
@@ -243,7 +241,7 @@ function viewActive(g) {
         ${[50, 100, 200, 500].map(v => `<button data-add="${v}">+${v}</button>`).join("")}
       </div>
       <div class="row">
-        <button id="zero" class="grow" style="background:var(--bg);color:var(--ink);border:1.5px solid var(--line)">0 · Null</button>
+        <button id="zero" class="grow" style="background:var(--bg);color:var(--ink);border:1.5px solid var(--line)">${nextIsPenalty(st, st.next) ? "0 · Null (−500!)" : "0 · Null"}</button>
         <button id="submit" class="primary grow">Eintragen</button>
       </div>
       <button class="ghost" id="undo" ${st.rs.length ? "" : "disabled"}>↩ Letzte Runde löschen</button>
@@ -279,6 +277,7 @@ function viewStats() {
       <tr><td>Ø</td>${s.players.map(p => `<td>${p.rounds ? fmt(Math.round(p.points / p.rounds)) : "–"}</td>`).join("")}</tr>
       <tr><td>Best</td>${s.players.map(p => `<td>${fmt(p.best)}</td>`).join("")}</tr>
       <tr><td>Nullen</td>${s.players.map(p => `<td>${p.zeros} <span class="mute">(${p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0} %)</span></td>`).join("")}</tr>
+      <tr><td>Strafen</td>${s.players.map(p => `<td>${p.penalties}</td>`).join("")}</tr>
       <tr><td>Serie</td>${s.players.map(p => `<td>${p.bestStreak}</td>`).join("")}</tr>
     </table>
     <p class="small mute" style="margin:8px 0 0">Ø = Punkte pro Runde · Serie = längste Siegesserie</p></div>`;
@@ -288,19 +287,20 @@ function viewStats() {
 function viewHistory() {
   const fin = S.games.filter(g => g.ended_at).sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at));
   return `<h1>Verlauf</h1>${fin.length ? `<div class="card" style="padding:4px 16px">${fin.map(g => {
-    const st = gameState(g);
-    return `<button class="hist" data-game="${g.id}"><span><b>🏆 ${esc(g.winner)}</b><br><span class="small mute">${dstr(g.ended_at)} · ${g.player_names.map(p => esc(p) + " " + fmt(st.totals[p])).join(" : ")}</span></span><span class="mute">›</span></button>`;
+    const st = gs(g);
+    return `<button class="hist" data-game="${g.id}"><span><b>🏆 ${esc(g.winner)}</b><br><span class="small mute">${dstr(g.ended_at)} · ${g.player_names.map(p => esc(p) + " " + fmt(st.totals[p])).join(" : ")}${g.note ? "<br>" + esc(g.note) : ""}</span></span><span class="mute">›</span></button>`;
   }).join("")}</div>` : `<div class="empty">Noch keine beendeten Spiele.</div>`}`;
 }
 function viewGameDetail(id) {
   const g = S.games.find(x => x.id === id);
   if (!g) return viewHistory();
-  const st = gameState(g);
+  const st = gs(g);
   const W = 320, H = 170, pad = 8;
   const maxR = Math.max(1, ...Object.values(st.counts));
   const maxY = Math.max(g.target, ...Object.values(st.totals));
+  const minY = Math.min(0, ...Object.values(st.cols).flatMap(c => c.map(x => x.total)));
   const X = i => pad + (W - 2 * pad) * (i / maxR);
-  const Y = v => H - pad - (H - 2 * pad) * (v / maxY);
+  const Y = v => H - pad - (H - 2 * pad) * ((v - minY) / (maxY - minY));
   const lines = g.player_names.map((p, i) => {
     const pts = [[0, 0], ...st.cols[p].map((c, k) => [k + 1, c.total])];
     return `<polyline fill="none" stroke="${COLORS[i % 6]}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(([a, b]) => X(a) + "," + Y(b)).join(" ")}"/>`;
@@ -308,12 +308,12 @@ function viewGameDetail(id) {
   return `
     <div class="row"><button class="ghost" id="back">‹ Zurück</button><span class="grow"></span><button class="ghost" id="delgame">Löschen</button></div>
     <h1>🏆 ${esc(g.winner)}</h1>
-    <p class="mute">${dstr(g.ended_at)} · Ziel ${fmt(g.target)}</p>
+    <p class="mute">${dstr(g.ended_at)} · Ziel ${fmt(g.target)}${g.note ? " · " + esc(g.note) : ""}</p>
     <div class="card"><svg viewBox="0 0 ${W} ${H}">
       <line x1="${pad}" x2="${W - pad}" y1="${Y(g.target)}" y2="${Y(g.target)}" stroke="var(--line)" stroke-dasharray="4 4"/>${lines}</svg>
       <div class="row small" style="margin-top:8px;flex-wrap:wrap">${g.player_names.map((p, i) => `<span><span style="color:${COLORS[i % 6]}">●</span> ${esc(p)}</span>`).join("")}</div></div>
     <div class="card"><table><tr><th>#</th>${g.player_names.map(p => `<th>${esc(p)}</th>`).join("")}</tr>
-      ${Array.from({ length: maxR }, (_, i) => `<tr><td>${i + 1}</td>${g.player_names.map(p => { const c = st.cols[p][i]; return c ? `<td class="${c.pts === 0 ? "z" : ""}">${c.pts === 0 ? "0" : "+" + fmt(c.pts)} <span class="mute">· ${fmt(c.total)}</span></td>` : "<td></td>"; }).join("")}</tr>`).join("")}
+      ${Array.from({ length: maxR }, (_, i) => `<tr><td>${i + 1}</td>${g.player_names.map(p => ptsCell(st.cols[p][i])).join("")}</tr>`).join("")}
     </table></div>`;
 }
 
@@ -356,6 +356,8 @@ function bind() {
   const sm = $("#submit");
   if (sm) sm.onclick = () => { const v = parseInt($("#pts").value); if (isNaN(v) || v < 0) return toast("Bitte Punkte eingeben."); addRound(v); };
   const un = $("#undo"); if (un) un.onclick = undo;
+  const sk = $("#skiplast");
+  if (sk) sk.onclick = async () => { const g = activeGame(), st = gs(g); await finishGame(g, st.leader); await refresh(); };
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { S.openGame = b.dataset.game; render(); window.scrollTo(0, 0); });
   const bk = $("#back"); if (bk) bk.onclick = () => { S.openGame = null; render(); };
   const dg = $("#delgame");
@@ -367,24 +369,29 @@ function bind() {
     $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); }; }
 }
 
+async function finishGame(g, winner) {
+  await sb.from("games").update({ ended_at: new Date().toISOString(), winner }).eq("id", g.id);
+}
 async function addRound(points) {
   if (S.busy) return; S.busy = true;
   try {
-    const g = activeGame(), st = gameState(g);
+    const g = activeGame(), st = gs(g);
+    S.flash = "";
+    if (points === 0 && nextIsPenalty(st, st.next)) { points = -500; S.flash = st.next + ": 3× Null in Folge, −500 Punkte."; }
     const { error } = await sb.from("rounds").insert({ game_id: g.id, player: st.next, points });
     if (error) return toast(error.message);
-    if (st.totals[st.next] + points >= g.target)
-      await sb.from("games").update({ ended_at: new Date().toISOString(), winner: st.next }).eq("id", g.id);
     await refresh();
+    const g2 = activeGame();
+    if (g2) { const st2 = gs(g2); if (st2.done) { await finishGame(g2, st2.winner); await refresh(); } }
   } finally { S.busy = false; }
 }
 async function undo() {
-  const g = activeGame(), st = gameState(g); const last = st.rs[st.rs.length - 1]; if (!last) return;
+  const g = activeGame(), st = gs(g); const last = st.rs[st.rs.length - 1]; if (!last) return;
   await sb.from("rounds").delete().eq("id", last.id); refresh();
 }
 async function reopen() {
   const g = lastFinished(); if (!g) return;
-  const st = gameState(g); const last = st.rs[st.rs.length - 1];
+  const st = gs(g); const last = st.rs[st.rs.length - 1];
   if (last) await sb.from("rounds").delete().eq("id", last.id);
   await sb.from("games").update({ ended_at: null, winner: null }).eq("id", g.id); refresh();
 }
