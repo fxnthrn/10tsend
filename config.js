@@ -1,7 +1,6 @@
-// Hier trägst du die Werte aus deinem Supabase-Projekt ein
-// (Dashboard → Project Settings → API → "Project URL" und "anon public key").
-// Der anon key darf öffentlich sein, die Daten schützt der Login.
+// Verbindung zu eurer Supabase-Datenbank.
+// Der publishable/anon key darf öffentlich sein, die Daten schützt der Login.
 const CONFIG = {
-  SUPABASE_URL: "https://DEIN-PROJEKT.supabase.co",
-  SUPABASE_ANON_KEY: "DEIN-ANON-KEY"
+  SUPABASE_URL: "https://ndyaedxotpgsrhdpjxgv.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_BPEVGilAqHyGVhQts1Hdjw_2JM7H9SS"
 };
