@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="10τSEND">
 <meta name="theme-color" content="#f7f4ee">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,6 +151,13 @@ td.z{color:var(--mute)}
 .rt td:first-child{color:var(--accent)}
 .rl{margin:0;padding-left:20px;line-height:1.5;font-size:14.5px}
 .rl li{margin:7px 0}
+.brand{display:flex;align-items:center;gap:10px;margin:2px 0 4px}
+.brand .logo{width:30px;height:30px;flex:none;border-radius:9px;box-shadow:0 3px 10px rgba(30,20,80,.25)}
+.brand b{font-size:17px;font-weight:800;letter-spacing:-.3px;color:var(--h1,var(--ink))}
+.brand b span,.loginlogo .wm span{color:var(--accent)}
+.loginlogo{display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 0 14px}
+.loginlogo .logo{width:104px;height:104px;border-radius:26px;box-shadow:0 10px 30px rgba(30,20,80,.3)}
+.loginlogo .wm{font-size:30px;font-weight:800;letter-spacing:-1px;color:var(--h1,var(--ink))}
 .login{max-width:360px;margin:12vh auto 0;display:grid;gap:10px}
 .err{color:var(--accent);font-size:14px;min-height:20px}
 .hist{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:transparent;color:var(--ink);border-radius:0;text-align:left}
@@ -222,6 +231,14 @@ const byTime = (a, b) => new Date(a.created_at) - new Date(b.created_at);
 const S = { players: [], games: [], rounds: [], rules: "", tab: "game", ts: { metric: "lead", range: 0, hidden: [] },
             sel: [], target: 10000, openGame: null, busy: false, user: null };
 
+/* ---------- Logo ---------- */
+let _lg = 0;
+function logoSvg(size) {
+  const id = "lg" + (_lg++);
+  return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="10τSEND"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2468"/><stop offset="1" stop-color="#14102c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#${id})"/><g transform="translate(84.8 172.0) scale(0.8)" fill="none" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><path d="M0 58 L50 14 V210" stroke="#f6f2ff"/><rect x="106" y="0" width="118" height="210" rx="59" stroke="#f6f2ff"/><path d="M278 12 H428 M353 12 V150 Q353 210 408 210" stroke="#ff9ec7"/></g></svg>`;
+}
+const brandBar = () => `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b></div>`;
+
 /* ---------- Daten ---------- */
 /* Supabase liefert pro Abfrage max. 1000 Zeilen -> seitenweise holen */
 async function fetchAllRounds() {
@@ -273,7 +290,7 @@ function showLogin(msg) {
   $("#nav").hidden = true;
   $("#app").innerHTML = `
     <form class="login" id="lf">
-      <h1>🎲 10τSEND</h1>
+      <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
       <input id="em" type="email" placeholder="E-Mail" autocomplete="username" required>
       <input id="pw" type="password" placeholder="${signupMode ? "Passwort wählen (mind. 6 Zeichen)" : "Passwort"}" autocomplete="${signupMode ? "new-password" : "current-password"}" minlength="6" required>
       <div class="err" id="le">${esc(msg || "")}</div>
@@ -308,10 +325,8 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => { S.tab =
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   const el = $("#app");
-  if (S.tab === "game") el.innerHTML = viewGame();
-  else if (S.tab === "stats") el.innerHTML = viewStats();
-  else if (S.tab === "history") el.innerHTML = S.openGame ? viewGameDetail(S.openGame) : viewHistory();
-  else el.innerHTML = viewRules();
+  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewRules();
+  el.innerHTML = brandBar() + body;
   bind();
   const animate = S.tab === "stats" && _prevTab !== "stats" && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   _prevTab = S.tab;
