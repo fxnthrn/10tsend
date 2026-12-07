@@ -34,5 +34,5 @@ create policy "allowed all" on notes   for all to authenticated using (is_allowe
 
 -- ▼▼▼ HIER eure beiden E-Mail-Adressen eintragen (Anführungszeichen behalten) ▼▼▼
 insert into allowed_emails (email) values
-  ('DEINE-EMAIL@beispiel.de'),
-  ('IHRE-EMAIL@beispiel.de');
+  ('alexanderschliephake@googlemail.com'),
+  ('carolinafriedrich@icloud.com');
