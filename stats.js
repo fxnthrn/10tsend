@@ -138,4 +138,42 @@ function extraStats(games, rounds) {
   return { players, buckets: BUCKETS, records: rec, half: { n: halfN, w: halfW }, first: Object.values(F), leadAvg: leadGames ? leadSum / leadGames : 0 };
 }
 
-if (typeof module !== "undefined") module.exports = { computeStats, gameState, nextIsPenalty, extraStats };
+
+// Verlauf über die Zeit: Stand nach jedem beendeten Spiel (laufend seit dem ersten Spiel)
+function timeSeries(games, rounds) {
+  const fin = games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
+  const names = []; fin.forEach(g => g.player_names.forEach(n => { if (!names.includes(n)) names.push(n); }));
+  const A = {}; names.forEach(n => (A[n] = { wins: 0, games: 0, rounds: 0, points: 0, zeros: 0, pen: 0, best: 0 }));
+  const T = [];
+  fin.forEach((g, i) => {
+    const st = gameState(g, rounds);
+    g.player_names.forEach(n => A[n].games++);
+    if (A[g.winner]) A[g.winner].wins++;
+    st.rs.forEach(r => { const a = A[r.player]; a.rounds++; a.points += r.points; if (r.points <= 0) a.zeros++; if (r.points < 0) a.pen++; if (r.points > a.best) a.best = r.points; });
+    const snap = {};
+    names.forEach(n => (snap[n] = Object.assign({}, A[n], { end: st.totals[n] == null ? null : st.totals[n], won: g.winner === n, played: g.player_names.includes(n) })));
+    T.push({ i: i + 1, id: g.id, winner: g.winner, snap });
+  });
+  return { names, T };
+}
+function tsValues(ts, key, n) {
+  return ts.T.map((t, i) => {
+    const s = t.snap[n];
+    switch (key) {
+      case "wins": return s.wins;
+      case "winrate": return s.games ? s.wins / s.games * 100 : null;
+      case "avg": return s.rounds ? s.points / s.rounds : null;
+      case "zeros": return s.rounds ? s.zeros / s.rounds * 100 : null;
+      case "pen": return s.pen;
+      case "best": return s.best;
+      case "form": case "endpts": {
+        const w = key === "form" ? 10 : 5; let c = 0, sum = 0;
+        for (let k = Math.max(0, i - w + 1); k <= i; k++) { const q = ts.T[k].snap[n]; if (!q.played) continue; if (key === "form") { c++; if (q.won) sum++; } else if (q.end != null) { c++; sum += q.end; } }
+        return c ? (key === "form" ? sum / c * 100 : sum / c) : null;
+      }
+    }
+    return null;
+  });
+}
+
+if (typeof module !== "undefined") module.exports = { computeStats, gameState, nextIsPenalty, extraStats, timeSeries, tsValues };
