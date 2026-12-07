@@ -99,11 +99,24 @@ const S = { players: [], games: [], rounds: [], rules: "", tab: "game",
             sel: [], target: 10000, openGame: null, busy: false, user: null };
 
 /* ---------- Daten ---------- */
+/* Supabase liefert pro Abfrage max. 1000 Zeilen -> seitenweise holen */
+async function fetchAllRounds() {
+  let all = [], from = 0; const step = 1000;
+  for (;;) {
+    const { data, error } = await sb.from("rounds").select("*")
+      .order("created_at").order("id").range(from, from + step - 1);
+    if (error) return { data: null, error };
+    all = all.concat(data);
+    if (data.length < step) break;
+    from += step;
+  }
+  return { data: all, error: null };
+}
 async function refresh() {
   const [p, g, r, n] = await Promise.all([
     sb.from("players").select("*").order("created_at"),
     sb.from("games").select("*").order("created_at"),
-    sb.from("rounds").select("*").order("created_at"),
+    fetchAllRounds(),
     sb.from("notes").select("*").eq("key", "house_rules")
   ]);
   const err = p.error || g.error || r.error || n.error;
