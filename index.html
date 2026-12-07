@@ -100,7 +100,8 @@ td.z{color:var(--mute)}
 [data-w],[data-h],.split i{transition:width 1s cubic-bezier(.22,1,.36,1),height 1s cubic-bezier(.22,1,.36,1),flex-grow 1s cubic-bezier(.22,1,.36,1)}
 .noanim [data-w],.noanim [data-h],.noanim .split i{transition:none}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-#app:not(.noanim) .rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+#app:not(.noanim) .rise{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+#app:not(.noanim) .rise.in{opacity:1;transform:none}
 .dist{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
 .dcol{display:flex;flex-direction:column;align-items:center}
 .dbars{height:150px;width:100%;display:flex;justify-content:center;gap:3px;padding-top:16px}
@@ -135,6 +136,19 @@ td.z{color:var(--mute)}
 .tsleg button{background:transparent !important;color:var(--ink) !important;border:1.5px solid var(--c) !important;padding:6px 11px;font-size:13px;border-radius:999px !important;display:inline-flex;align-items:center;gap:6px;box-shadow:none !important}
 .tsleg button i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .tsleg button.off{opacity:.45}.tsleg button.off i{background:transparent;border:1.5px solid var(--c)}
+.rules .rg{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:600;margin:18px 0 6px}
+.rules .rg:first-child{margin-top:0}
+.rr{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line)}
+.rr:last-of-type{border-bottom:0}
+.rr em{font-style:normal;font-weight:800;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
+.rr small{color:var(--mute);font-size:12.5px}
+.rt{font-size:14px}
+.rt th{color:var(--mute);font-weight:600;font-size:12px;text-align:center;padding:6px 4px}
+.rt td{text-align:center;padding:8px 4px;width:auto;color:var(--ink)}
+.rt th:first-child,.rt td:first-child{text-align:left;width:60px}
+.rt td:first-child{color:var(--accent)}
+.rl{margin:0;padding-left:20px;line-height:1.5;font-size:14.5px}
+.rl li{margin:7px 0}
 .login{max-width:360px;margin:12vh auto 0;display:grid;gap:10px}
 .err{color:var(--accent);font-size:14px;min-height:20px}
 .hist{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:transparent;color:var(--ink);border-radius:0;text-align:left}
@@ -305,22 +319,33 @@ function render() {
   mountTs(animate);
 }
 let _prevTab = null;
+let _io = null;
+function revealEl(e, d) {
+  if (e.classList.contains("rise")) { e.style.transitionDelay = d + "ms"; e.classList.add("in"); }
+  if (e.dataset.w !== undefined) { e.style.transitionDelay = d + "ms"; e.style.width = e.dataset.w + "%"; }
+  if (e.dataset.h !== undefined) { e.style.transitionDelay = d + "ms"; e.style.height = e.dataset.h + "%"; }
+  if (e.dataset.flex !== undefined) { e.style.flexGrow = e.dataset.flex; }
+  if (e.dataset.count !== undefined) {
+    const target = Number(e.dataset.count), dur = 1100;
+    setTimeout(() => {
+      const t0 = performance.now();
+      const step = now => { const k = Math.min(1, (now - t0) / dur), v = 1 - Math.pow(1 - k, 3); e.textContent = fmt(Math.round(target * v)); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    }, d);
+  }
+}
 function runBars(root, animate) {
   root.classList.toggle("noanim", !animate);
-  const set = () => {
-    root.querySelectorAll("[data-w]").forEach((e, i) => { e.style.transitionDelay = animate ? (i * 45) + "ms" : "0ms"; e.style.width = e.dataset.w + "%"; });
-    root.querySelectorAll("[data-h]").forEach((e, i) => { e.style.transitionDelay = animate ? (i * 45) + "ms" : "0ms"; e.style.height = e.dataset.h + "%"; });
-    root.querySelectorAll("[data-flex]").forEach(e => { e.style.flexGrow = e.dataset.flex; });
-  };
-  if (!animate) { set(); return; }
-  root.querySelectorAll("[data-count]").forEach(e => {
-    const target = Number(e.dataset.count), t0 = performance.now(), dur = 1100;
-    e.textContent = "0";
-    const step = now => { const k = Math.min(1, (now - t0) / dur), v = 1 - Math.pow(1 - k, 3); e.textContent = fmt(Math.round(target * v)); if (k < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  });
-  void root.offsetWidth;
-  requestAnimationFrame(() => requestAnimationFrame(set));
+  if (_io) { _io.disconnect(); _io = null; }
+  const els = root.querySelectorAll("[data-w],[data-h],[data-flex],[data-count],.rise");
+  if (!animate || !("IntersectionObserver" in window)) { els.forEach(e => { revealEl(e, 0); if (e.dataset.count !== undefined) e.textContent = fmt(Number(e.dataset.count)); }); return; }
+  els.forEach(e => { if (e.dataset.count !== undefined) e.textContent = "0"; });
+  // Alles baut sich erst auf, wenn es beim Scrollen ins Bild kommt
+  _io = new IntersectionObserver(entries => {
+    let i = 0;
+    entries.filter(en => en.isIntersecting).forEach(en => { _io.unobserve(en.target); revealEl(en.target, (i++) * 60); });
+  }, { threshold: 0.05, rootMargin: "0px 0px -8% 0px" });
+  els.forEach(e => _io.observe(e));
 }
 
 /* ---------- Spiel-Hilfen ---------- */
@@ -508,7 +533,10 @@ function mountTs(animate) {
   const move = e => { const r = svg.getBoundingClientRect(); const px = (e.clientX - r.left) / r.width * v.W; v.sel(Math.max(0, Math.min(v.m - 1, Math.round((px - v.pL) / v.pw * (v.m - 1))))); };
   hit.addEventListener("pointerdown", move); hit.addEventListener("pointermove", move);
   const draw = () => { card.querySelectorAll(".tsline").forEach(l => (l.style.strokeDashoffset = "0")); card.querySelectorAll(".tsarea").forEach(a => (a.style.opacity = "1")); };
-  if (animate) { void card.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(draw)); } else draw();
+  if (animate && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((en, o) => { if (en.some(x => x.isIntersecting)) { o.disconnect(); requestAnimationFrame(() => requestAnimationFrame(draw)); } }, { threshold: 0.4 });
+    io.observe(svg);
+  } else draw();
 }
 
 /* ---------- Ansicht: Statistik ---------- */
@@ -678,6 +706,29 @@ function viewRules() {
     <p class="mute small">Gemeinsame Notizen. Speichert automatisch und erscheint auf beiden Handys.</p>
     <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
     <p class="small mute" id="saved"></p>
+    <h2>Punktewerte</h2>
+    <div class="card rules">
+      <div class="rg">Einzelne Würfel</div>
+      <div class="rr"><span>Eine <b>1</b></span><em>100</em></div>
+      <div class="rr"><span>Eine <b>5</b></span><em>50</em></div>
+      <div class="rg">Gleiche Zahlen</div>
+      <table class="rt">
+        <tr><th>Augen</th><th>3 gleiche</th><th>4 gleiche</th><th>5 gleiche</th></tr>
+        ${[1, 2, 3, 4, 5, 6].map(n => { const t = n === 1 ? 1000 : n * 100; return `<tr><td><b>${n}</b></td><td>${fmt(t)}</td><td>${fmt(t * 2)}</td><td>${fmt(t * 3)}</td></tr>`; }).join("")}
+      </table>
+      <p class="small mute" style="margin:8px 0 0">Drei gleiche: Augenzahl × 100 (3×3 = 300). Drei Einsen zählen 1.000. Vier gleiche sind das Doppelte, fünf gleiche das Dreifache.</p>
+      <div class="rg">Kombinationen</div>
+      <div class="rr"><span>Drei Paare</span><em>750</em></div>
+      <div class="rr"><span>Große Straße <small>(1–6)</small></span><em>1.500</em></div>
+      <div class="rr"><span>Kleine Straße <small>(1–5 oder 2–6)</small></span><em>500</em></div>
+      <div class="rg">Besondere Regeln</div>
+      <ul class="rl">
+        <li><b>Zwei Fünfen</b> in einem Wurf kann man zu einer 1 machen und mit mehr Würfeln weitermachen.</li>
+        <li><b>Alle Würfel punkten:</b> dann darf man mit allen Würfeln weiterwerfen und die Punkte mitnehmen.</li>
+        <li><b>Aufschreiben</b> und die Runde beenden darf man erst ab <b>300 Punkten</b>.</li>
+        <li><b>Strafe:</b> ab 3× Null hintereinander gibt es −500 Punkte. Punktet man nach zwei Nullen wieder, beginnt der Null-Zähler von vorn. Die App rechnet das automatisch.</li>
+      </ul>
+    </div>
     <h2>Look der App</h2>
     <div class="card"><div class="chips">
       <button class="chip ${document.documentElement.dataset.theme !== "night" ? "on" : ""}" data-theme-pick="lila">Lila Kontrast</button>
