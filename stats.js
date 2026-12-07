@@ -77,4 +77,65 @@ function computeStats(games, rounds) {
   const players = Object.values(P).sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name));
   return { players, records: rec, gamesCount: fin.length };
 }
-if (typeof module !== "undefined") module.exports = { computeStats, gameState, nextIsPenalty };
+
+// Zusätzliche Auswertungen für die Statistik-Seite (Verteilung, Spannung, Auszeichnungen)
+const BUCKETS = ["Null", "50–300", "350–600", "650–1.000", "1.050–2.000", "2.050+"];
+const _bucket = p => p <= 0 ? 0 : p <= 300 ? 1 : p <= 600 ? 2 : p <= 1000 ? 3 : p <= 2000 ? 4 : 5;
+function extraStats(games, rounds) {
+  const fin = games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
+  const E = {};
+  const get = n => (E[n] = E[n] || { name: n, buckets: [0, 0, 0, 0, 0, 0], throws: 0, konterChances: 0, konterWins: 0, maxDeficitWon: 0, winRounds: [], nullFree: 0, nearPen: 0 });
+  const F = {}; const rec = { narrow: null, widest: null, mostLead: null, nullFree: null };
+  let halfN = 0, halfW = 0, leadSum = 0, leadGames = 0;
+  for (const g of fin) {
+    const st = gameState(g, rounds);
+    if (!st.rs.length) continue;
+    g.player_names.forEach(get);
+    for (const r of st.rs) { const e = get(r.player); e.buckets[_bucket(r.points)]++; e.throws++; }
+    // Abstand
+    const others = g.player_names.filter(n => n !== g.winner);
+    const margin = st.totals[g.winner] - Math.max(...others.map(n => st.totals[n]));
+    if (margin > 0) {
+      if (!rec.narrow || margin < rec.narrow.margin) rec.narrow = { margin, player: g.winner, date: g.ended_at };
+      if (!rec.widest || margin > rec.widest.margin) rec.widest = { margin, player: g.winner, date: g.ended_at };
+    }
+    // Konter: Gegner hat das Ziel zuerst erreicht und der Rest durfte noch einmal werfen
+    if (st.trigger) for (const p of g.player_names)
+      if (p !== st.trigger && st.counts[p] === st.counts[st.trigger]) { const e = get(p); e.konterChances++; if (g.winner === p) e.konterWins++; }
+    // Halbzeit-Orakel
+    const minR = Math.min(...g.player_names.map(p => st.counts[p]));
+    const k = Math.floor(minR / 2);
+    if (k >= 1) {
+      const t = g.player_names.map(p => [p, st.cols[p][k - 1].total]).sort((a, b) => b[1] - a[1]);
+      if (t[0][1] > t[1][1]) { halfN++; if (t[0][0] === g.winner) halfW++; }
+    }
+    // Werfer-Vorteil (wer zuerst in player_names steht, wirft zuerst)
+    const f0 = g.player_names[0]; const fe = (F[f0] = F[f0] || { name: f0, games: 0, wins: 0 });
+    fe.games++; if (g.winner === f0) fe.wins++;
+    // Führungswechsel (nur 2 Spieler)
+    if (g.player_names.length === 2 && minR >= 1) {
+      const [a, b] = g.player_names; let sign = 0, ch = 0;
+      for (let i = 0; i < minR; i++) { const d = st.cols[a][i].total - st.cols[b][i].total; const sg = Math.sign(d); if (sg !== 0) { if (sign !== 0 && sg !== sign) ch++; sign = sg; } }
+      leadSum += ch; leadGames++;
+      if (!rec.mostLead || ch > rec.mostLead.count) rec.mostLead = { count: ch, date: g.ended_at, players: g.player_names };
+    }
+    // Siegrunden und größter Rückstand des Siegers
+    get(g.winner).winRounds.push(st.counts[g.winner]);
+    let def = 0;
+    for (let i = 0; i < minR; i++) { const w = st.cols[g.winner][i].total; const o = Math.max(...others.map(n => st.cols[n][i].total)); def = Math.max(def, o - w); }
+    get(g.winner).maxDeficitWon = Math.max(get(g.winner).maxDeficitWon, def);
+    // Serie ohne Null, Beinahe-Strafen
+    for (const p of g.player_names) {
+      const e = get(p); let run = 0;
+      st.cols[p].forEach((c, i) => {
+        if (c.pts > 0) { run++; if (run > e.nullFree) e.nullFree = run; } else run = 0;
+        if (i >= 2 && c.pts > 0 && st.cols[p][i - 1].pts === 0 && st.cols[p][i - 2].pts === 0) e.nearPen++;
+      });
+      if (!rec.nullFree || e.nullFree > rec.nullFree.count) rec.nullFree = { count: e.nullFree, player: p };
+    }
+  }
+  const players = Object.values(E);
+  return { players, buckets: BUCKETS, records: rec, half: { n: halfN, w: halfW }, first: Object.values(F), leadAvg: leadGames ? leadSum / leadGames : 0 };
+}
+
+if (typeof module !== "undefined") module.exports = { computeStats, gameState, nextIsPenalty, extraStats };

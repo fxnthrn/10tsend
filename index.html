@@ -96,6 +96,23 @@ td.z{color:var(--mute)}
 .mrow.win .mv{font-weight:800}
 .mrow .mv em{font-style:normal;color:var(--mute);font-size:12px;font-weight:400}
 .crown{font-size:12px}
+[data-w]{width:0}[data-h]{height:0}.split i[data-flex]{flex:.0001 1 0%}
+[data-w],[data-h],.split i{transition:width 1s cubic-bezier(.22,1,.36,1),height 1s cubic-bezier(.22,1,.36,1),flex-grow 1s cubic-bezier(.22,1,.36,1)}
+.noanim [data-w],.noanim [data-h],.noanim .split i{transition:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+#app:not(.noanim) .rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+.dist{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.dcol{display:flex;flex-direction:column;align-items:center}
+.dbars{height:150px;width:100%;display:flex;justify-content:center;gap:3px;padding-top:16px}
+.db{position:relative;flex:1;max-width:22px;height:100%}
+.db i{position:absolute;left:0;right:0;bottom:0;background:var(--c);border-radius:8px 8px 3px 3px}
+.dv{position:absolute;left:50%;transform:translateX(-50%);top:-15px;font-size:9.5px;font-weight:700;font-style:normal;color:var(--mute);white-space:nowrap}
+.dl{font-size:10px;color:var(--mute);margin-top:6px;text-align:center;line-height:1.2;min-height:24px}
+.awards{display:grid;gap:10px;margin-bottom:12px}
+.award{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:20px;padding:12px 14px;box-shadow:var(--shadow)}
+.award .ai{font-size:28px;width:40px;text-align:center}
+.award .at{font-weight:800}
+.award .who{background:var(--c);color:#1b1240;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px}
 .login{max-width:360px;margin:12vh auto 0;display:grid;gap:10px}
 .err{color:var(--accent);font-size:14px;min-height:20px}
 .hist{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:transparent;color:var(--ink);border-radius:0;text-align:left}
@@ -260,6 +277,27 @@ function render() {
   else if (S.tab === "history") el.innerHTML = S.openGame ? viewGameDetail(S.openGame) : viewHistory();
   else el.innerHTML = viewRules();
   bind();
+  const animate = S.tab === "stats" && _prevTab !== "stats" && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  _prevTab = S.tab;
+  runBars(el, animate);
+}
+let _prevTab = null;
+function runBars(root, animate) {
+  root.classList.toggle("noanim", !animate);
+  const set = () => {
+    root.querySelectorAll("[data-w]").forEach((e, i) => { e.style.transitionDelay = animate ? (i * 45) + "ms" : "0ms"; e.style.width = e.dataset.w + "%"; });
+    root.querySelectorAll("[data-h]").forEach((e, i) => { e.style.transitionDelay = animate ? (i * 45) + "ms" : "0ms"; e.style.height = e.dataset.h + "%"; });
+    root.querySelectorAll("[data-flex]").forEach(e => { e.style.flexGrow = e.dataset.flex; });
+  };
+  if (!animate) { set(); return; }
+  root.querySelectorAll("[data-count]").forEach(e => {
+    const target = Number(e.dataset.count), t0 = performance.now(), dur = 1100;
+    e.textContent = "0";
+    const step = now => { const k = Math.min(1, (now - t0) / dur), v = 1 - Math.pow(1 - k, 3); e.textContent = fmt(Math.round(target * v)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  void root.offsetWidth;
+  requestAnimationFrame(() => requestAnimationFrame(set));
 }
 
 /* ---------- Spiel-Hilfen ---------- */
@@ -339,12 +377,17 @@ function viewStats() {
   const s = computeStats(S.games, S.rounds);
   if (!s.gamesCount) return `<h1>Statistik</h1><div class="empty">Sobald das erste Spiel beendet ist, erscheinen hier eure Zahlen.</div>`;
   const r = s.records;
+  const ex = extraStats(S.games, S.rounds);
   const col = n => COLORS[Math.max(0, S.players.findIndex(p => p.name === n)) % 6];
   const pl = [...s.players].sort((a, b) => S.players.findIndex(p => p.name === a.name) - S.players.findIndex(p => p.name === b.name));
+  const exOf = n => ex.players.find(p => p.name === n) || { buckets: [0, 0, 0, 0, 0, 0], throws: 0, konterChances: 0, konterWins: 0, maxDeficitWon: 0, winRounds: [], nullFree: 0, nearPen: 0 };
   const fin = S.games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
   const total = fin.length;
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  let rise = 0; const rz = () => `style="--d:${(rise++) * 70}ms"`;
+  const dot = c => `<span style="width:10px;height:10px;border-radius:50%;background:${c};display:inline-block"></span>`;
 
-  // Duell-Karte
+  /* --- Duell --- */
   let verdict = "Gleichstand – alles offen!";
   const sorted = [...pl].sort((a, b) => b.wins - a.wins);
   if (pl.length > 1 && sorted[0].wins !== sorted[1].wins) {
@@ -354,51 +397,104 @@ function viewStats() {
   const last = fin.slice(-10);
   let run = 0; const lw = fin.length ? fin[fin.length - 1].winner : null;
   for (let i = fin.length - 1; i >= 0 && fin[i].winner === lw; i--) run++;
-  const duel = `<div class="card duel">
+  const winBox = p => `<div style="--c:${col(p.name)}"><div class="n">${dot("var(--c)")}${esc(p.name)}</div><div class="big"><span data-count="${p.wins}">${p.wins}</span></div></div>`;
+  const duel = `<div class="card duel rise" ${rz()}>
     <div class="small mute" style="text-align:center;margin-bottom:10px">Gewonnene Spiele · insgesamt ${total}</div>
-    <div class="names">${pl.length === 2 ? `
-      <div style="--c:${col(pl[0].name)}"><div class="n"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--c)"></span>${esc(pl[0].name)}</div><div class="big">${pl[0].wins}</div></div>
-      <div class="colon">:</div>
-      <div style="--c:${col(pl[1].name)}"><div class="n"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--c)"></span>${esc(pl[1].name)}</div><div class="big">${pl[1].wins}</div></div>` : pl.map(p => `<div style="--c:${col(p.name)}"><div class="n">${esc(p.name)}</div><div class="big">${p.wins}</div></div>`).join("")}</div>
-    <div class="split">${pl.map(p => `<i style="--c:${col(p.name)};flex:${Math.max(p.wins, 0.0001)}"></i>`).join("")}</div>
+    <div class="names">${pl.length === 2 ? `${winBox(pl[0])}<div class="colon">:</div>${winBox(pl[1])}` : pl.map(winBox).join("")}</div>
+    <div class="split">${pl.map(p => `<i style="--c:${col(p.name)}" data-flex="${Math.max(p.wins, 0.0001)}"></i>`).join("")}</div>
     <p class="verdict">${verdict}</p>
     <div class="small mute" style="text-align:center;margin-top:12px">Die letzten ${last.length} Spiele (ältestes links)</div>
     <div class="form">${last.map(g => `<b style="--c:${col(g.winner)}">${esc(g.winner[0])}</b>`).join("")}</div>
     ${run >= 2 ? `<p class="small" style="text-align:center;margin:8px 0 0">🔥 <b>${esc(lw)}</b> hat die letzten ${run} Spiele in Folge gewonnen</p>` : ""}
   </div>`;
 
-  // Rekorde mit Erklärung
-  const rt = (c, ic, t, v, d) => `<div class="rtile" style="--c:${c}"><div class="ic">${ic}</div><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  /* --- Auszeichnungen --- */
+  const award = (ic, title, desc, vals, higher, fmtv) => {
+    const best = higher ? Math.max(...vals.map(v => v.v)) : Math.min(...vals.map(v => v.v));
+    const w = vals.filter(v => v.v === best);
+    if (w.length !== 1 || (higher && best <= 0 && title !== "Rekordjäger")) return "";
+    const o = vals.filter(v => v !== w[0]).map(v => `${esc(v.name)} ${fmtv(v.v)}`).join(" · ");
+    return `<div class="award rise" ${rz()}><div class="ai">${ic}</div><div class="grow"><div class="at">${title}</div><div class="small mute">${desc}</div><div class="small" style="margin-top:2px"><b>${fmtv(w[0].v)}</b>${o ? ` <span class="mute">· ${o}</span>` : ""}</div></div><span class="who" style="--c:${col(w[0].name)}">${esc(w[0].name)}</span></div>`;
+  };
+  const avgWin = p => { const a = exOf(p.name).winRounds; return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 99; };
+  const awards = [
+    award("🥶", "Nullkönig", "Würfelt am häufigsten eine Null", pl.map(p => ({ name: p.name, v: p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0 })), true, v => v + " % Nullen"),
+    award("⚡", "Sprinter", "Braucht die wenigsten Runden bis zum Sieg", pl.filter(p => exOf(p.name).winRounds.length).map(p => ({ name: p.name, v: Math.round(avgWin(p) * 10) / 10 })), false, v => "Ø " + String(v).replace(".", ",") + " Runden"),
+    award("🔄", "Comeback-König", "Hat aus dem größten Rückstand noch gewonnen", pl.map(p => ({ name: p.name, v: exOf(p.name).maxDeficitWon })), true, v => fmt(v) + " Punkte"),
+    award("🚀", "Rekordjäger", "Die höchste Einzelrunde", pl.map(p => ({ name: p.name, v: p.best })), true, v => fmt(v)),
+    award("😬", "Strafenkönig", "Die meisten −500-Strafen kassiert", pl.map(p => ({ name: p.name, v: p.penalties })), true, v => v + "×"),
+    award("🎯", "Dauerläufer", "Längste Serie ohne eine einzige Null", pl.map(p => ({ name: p.name, v: exOf(p.name).nullFree })), true, v => v + " Runden")
+  ].join("");
+
+  /* --- Rekorde --- */
+  const rt = (c, ic, t, v, d) => `<div class="rtile rise" ${rz()} style="--c:${c}"><div class="ic">${ic}</div><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const cnt = (n, u) => `<span data-count="${n}">${fmt(n)}</span> <small>${u}</small>`;
+  const xr = ex.records;
   const tiles = [
-    r.best && rt(col(r.best.player), "🚀", "Höchste Runde", `${fmt(r.best.points)} <small>Punkte</small>`, `${esc(r.best.player)} am ${dstr(r.best.date)} – so viel gab es nie in einer einzigen Runde.`),
-    r.fastest && rt(col(r.fastest.player), "⚡", "Schnellster Sieg", `${r.fastest.rounds} <small>Runden</small>`, `${esc(r.fastest.player)} am ${dstr(r.fastest.date)} – das kürzeste Spiel bis zum Ziel.`),
-    r.comeback && rt(col(r.comeback.player), "🔄", "Größtes Comeback", `${fmt(r.comeback.deficit)} <small>Rückstand</small>`, `${esc(r.comeback.player)} lag am ${dstr(r.comeback.date)} so weit hinten und hat trotzdem gewonnen.`),
-    r.mostZeros && rt(col(r.mostZeros.player), "🥶", "Meiste Nullrunden", `${r.mostZeros.count} <small>in einem Spiel</small>`, `${esc(r.mostZeros.player)} hat in einem Spiel ${r.mostZeros.count}× nichts gepunktet.`)
+    r.best && rt(col(r.best.player), "🚀", "Höchste Runde", cnt(r.best.points, "Punkte"), `${esc(r.best.player)} am ${dstr(r.best.date)} – so viel gab es nie in einer einzigen Runde.`),
+    r.fastest && rt(col(r.fastest.player), "⚡", "Schnellster Sieg", cnt(r.fastest.rounds, "Runden"), `${esc(r.fastest.player)} am ${dstr(r.fastest.date)} – das kürzeste Spiel bis zum Ziel.`),
+    r.comeback && rt(col(r.comeback.player), "🔄", "Größtes Comeback", cnt(r.comeback.deficit, "Rückstand"), `${esc(r.comeback.player)} lag am ${dstr(r.comeback.date)} so weit hinten und hat trotzdem gewonnen.`),
+    r.mostZeros && rt(col(r.mostZeros.player), "🥶", "Meiste Nullrunden", cnt(r.mostZeros.count, "in einem Spiel"), `${esc(r.mostZeros.player)} hat in einem Spiel ${r.mostZeros.count}× nichts gepunktet.`),
+    xr.narrow && rt(col(xr.narrow.player), "😅", "Knappster Sieg", cnt(xr.narrow.margin, "Vorsprung"), `${esc(xr.narrow.player)} am ${dstr(xr.narrow.date)} – fast hätte es nicht gereicht.`),
+    xr.widest && rt(col(xr.widest.player), "💥", "Deutlichster Sieg", cnt(xr.widest.margin, "Vorsprung"), `${esc(xr.widest.player)} am ${dstr(xr.widest.date)} – eine klare Ansage.`),
+    xr.mostLead && xr.mostLead.count > 0 && rt("var(--p3)", "🎢", "Krimi des Jahres", cnt(xr.mostLead.count, "Führungswechsel"), `Am ${dstr(xr.mostLead.date)} ging die Führung am häufigsten hin und her. Im Schnitt wechselt sie ${ex.leadAvg.toFixed(1).replace(".", ",")}× pro Spiel.`),
+    xr.nullFree && rt(col(xr.nullFree.player), "🎯", "Serie ohne Null", cnt(xr.nullFree.count, "Runden"), `${esc(xr.nullFree.player)} hat so lange in Folge immer etwas gepunktet.`)
   ].filter(Boolean).join("");
 
-  // Vergleich Spieler gegen Spieler
-  const per = p => ({ avg: p.rounds ? Math.round(p.points / p.rounds) : 0, zq: p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0 });
+  /* --- Verteilung --- */
+  const share = p => { const e = exOf(p.name); return e.buckets.map(c => pct(c, e.throws)); };
+  const shares = pl.map(share);
+  const maxShare = Math.max(1, ...shares.flat());
+  const diffs = ex.buckets.map((_, i) => Math.abs((shares[0] || [])[i] - (shares[1] || [])[i]) || 0);
+  const bi = diffs.indexOf(Math.max(...diffs));
+  let distTxt = "";
+  if (pl.length === 2) {
+    const [a, b] = [shares[0][bi], shares[1][bi]];
+    distTxt = a === b ? "" : `Größter Unterschied bei „${ex.buckets[bi]}“: ${esc(a > b ? pl[0].name : pl[1].name)} kommt öfter dort an (${Math.max(a, b)} % gegen ${Math.min(a, b)} %).`;
+  }
+  const dist = `<div class="card rise" ${rz()}>
+    <div class="small mute" style="margin-bottom:10px">Wie viel Prozent aller Würfe in welchem Punktebereich landen. Je höher der Balken, desto öfter passiert es.</div>
+    <div class="dist">${ex.buckets.map((lab, i) => `<div class="dcol"><div class="dbars">${pl.map((p, k) => `<div class="db" style="--c:${col(p.name)}"><i data-h="${Math.max(2, shares[k][i] / maxShare * 100)}"><span class="dv">${shares[k][i]}%</span></i></div>`).join("")}</div><div class="dl">${lab}</div></div>`).join("")}</div>
+    <div class="row small" style="margin-top:10px;flex-wrap:wrap;justify-content:center;gap:14px">${pl.map(p => `<span style="display:inline-flex;align-items:center;gap:6px">${dot(col(p.name))} ${esc(p.name)}</span>`).join("")}</div>
+    ${distTxt ? `<p class="small" style="margin:10px 0 0;text-align:center">${distTxt}</p>` : ""}
+  </div>`;
+
+  /* --- Spannung --- */
   const metric = (title, hint, vals, fmtv, higherBetter) => {
     const nums = vals.map(v => v.n); const max = Math.max(...nums, 1);
     const bestV = higherBetter ? Math.max(...nums) : Math.min(...nums);
     const tie = nums.every(x => x === nums[0]);
     return `<div class="metric"><div class="mt">${title}</div><div class="mh">${hint}</div>${vals.map(v => {
       const win = !tie && v.n === bestV;
-      return `<div class="mrow ${win ? "win" : ""}" style="--c:${col(v.name)}"><b style="color:var(--c)">${esc(v.name)}</b><div class="mb"><i style="width:${Math.max(4, v.n / max * 100)}%"></i></div><div class="mv">${win ? '<span class="crown">👑</span> ' : ""}${fmtv(v)}</div></div>`;
+      return `<div class="mrow ${win ? "win" : ""}" style="--c:${col(v.name)}"><b style="color:var(--c)">${esc(v.name)}</b><div class="mb"><i data-w="${Math.max(4, v.n / max * 100)}"></i></div><div class="mv">${win ? '<span class="crown">👑</span> ' : ""}${fmtv(v)}</div></div>`;
     }).join("")}</div>`;
   };
+  const single = (title, hint, label, n, c, txt) => `<div class="metric"><div class="mt">${title}</div><div class="mh">${hint}</div><div class="mrow win" style="--c:${c}"><b style="color:var(--c)">${label}</b><div class="mb"><i data-w="${Math.max(4, n)}"></i></div><div class="mv">${txt}</div></div></div>`;
+  const firstE = ex.first.filter(f => f.games >= 3);
+  const spann = `<div class="card rise" ${rz()}>
+    ${metric("Konter-Quote", "Erreicht der andere zuerst das Ziel, bleibt noch ein letzter Wurf. Wie oft dreht der das Spiel?", pl.filter(p => exOf(p.name).konterChances).map(p => ({ name: p.name, n: pct(exOf(p.name).konterWins, exOf(p.name).konterChances), p })), v => `${v.n} % <em>(${exOf(v.name).konterWins} von ${exOf(v.name).konterChances})</em>`, true)}
+    ${ex.half.n ? single("Halbzeit-Orakel", "Wer zur Halbzeit eines Spiels vorne liegt – wie oft gewinnt er am Ende?", "Führer", pct(ex.half.w, ex.half.n), "var(--accent)", `${pct(ex.half.w, ex.half.n)} % <em>(${ex.half.w} von ${ex.half.n})</em>`) : ""}
+    ${firstE.map(f => single("Werfer-Vorteil", `${esc(f.name)} wirft immer zuerst. Gewinnt man dadurch öfter? (Die Mitte wären 50 %.)`, esc(f.name), pct(f.wins, f.games), col(f.name), `${pct(f.wins, f.games)} % <em>(${f.wins} von ${f.games})</em>`)).join("")}
+  </div>`;
+
+  /* --- Vergleich --- */
+  const per = p => ({ avg: p.rounds ? Math.round(p.points / p.rounds) : 0, zq: p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0 });
   const rows = f => pl.map(p => ({ name: p.name, p, ...f(p) }));
-  const compare = `<div class="card">
+  const compare = `<div class="card rise" ${rz()}>
     ${metric("Ø Punkte pro Runde", "Wie viel im Schnitt bei einem Wurf herauskommt – mehr ist besser.", rows(p => ({ n: per(p).avg })), v => fmt(v.n), true)}
     ${metric("Beste Einzelrunde", "Die höchste Punktzahl, die jemand in einer Runde geworfen hat.", rows(p => ({ n: p.best })), v => fmt(v.n), true)}
     ${metric("Nullrunden", "Wie oft eine Runde 0 Punkte gebracht hat – weniger ist besser.", rows(p => ({ n: per(p).zq })), v => `${v.n} % <em>(${v.p.zeros}×)</em>`, false)}
     ${metric("Strafen (−500)", "Wie oft 3 Nullrunden hintereinander bestraft wurden – weniger ist besser.", rows(p => ({ n: p.penalties })), v => `${v.n}×`, false)}
+    ${metric("Beinahe-Strafen", "Zwei Nullen in Folge und dann doch gepunktet – gerade noch entkommen.", rows(p => ({ n: exOf(p.name).nearPen })), v => `${v.n}×`, false)}
     ${metric("Längste Siegesserie", "Wie viele Spiele in Folge gewonnen wurden.", rows(p => ({ n: p.bestStreak })), v => `${v.n} ${v.n === 1 ? "Spiel" : "Spiele"}`, true)}
   </div>`;
 
   return `<h1>Statistik</h1>
     <h2>Wer liegt vorn?</h2>${duel}
+    ${awards ? `<h2>Auszeichnungen</h2><div class="awards">${awards}</div>` : ""}
     <h2>Rekorde</h2><div class="tiles">${tiles}</div>
+    <h2>Wie würfelt ihr?</h2>${dist}
+    <h2>Spannung</h2>${spann}
     <h2>Direkter Vergleich</h2>${compare}`;
 }
 
