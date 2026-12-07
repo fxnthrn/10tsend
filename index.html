@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="10τSEND">
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#f7f4ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <title>10τSEND</title>
 <style>
 :root{
-  --bg:#f4f1ea; --card:#fff; --ink:#1b1d24; --mute:#7a7f8c; --line:#e6e2d8;
-  --accent:#d6402b; --accent-ink:#fff; --good:#2e8b57;
-  --p0:#d6402b; --p1:#2b6fd6; --p2:#2e8b57; --p3:#c58a12; --p4:#8a4fd6; --p5:#d6479a;
-}
-@media (prefers-color-scheme: dark){
-  :root{ --bg:#14161c; --card:#1e2129; --ink:#f1efe9; --mute:#8f94a1; --line:#2c303a; --accent:#ee5a44; }
+  --bg:#f7f4ee; --card:#fff; --ink:#1d2030; --mute:#6f7485; --line:#ebe6db;
+  --accent:#ff5a47; --accent-ink:#fff; --good:#1fb26b;
+  --p0:#ff5a47; --p1:#2f7bff; --p2:#1fb26b; --p3:#ffb21f; --p4:#8b5cf6; --p5:#ec4899;
+  --shadow:0 2px 10px rgba(40,30,10,.06);
 }
 [hidden]{display:none !important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -27,7 +28,7 @@ body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))
 main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:28px;margin:8px 0 16px;letter-spacing:-.5px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);margin:24px 0 8px;font-weight:600}
-.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 0 var(--line)}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;align-items:center}
 .grow{flex:1}
 .mute{color:var(--mute)}
@@ -42,12 +43,12 @@ input,textarea{font:inherit;width:100%;padding:14px;border-radius:14px;border:1.
 input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 textarea{min-height:240px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
 nav button{flex:1;background:transparent;color:var(--mute);padding:8px 4px;font-size:12px;display:flex;flex-direction:column;gap:2px;align-items:center;border-radius:12px}
 nav button span{font-size:22px;line-height:1}
-nav button.on{color:var(--accent)}
+nav button.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,white)}
 .score{display:grid;gap:10px}
-.pl{position:relative;border-radius:18px;padding:14px 16px;background:var(--card);border:2px solid transparent;overflow:hidden}
+.pl{position:relative;border-radius:20px;padding:14px 16px;background:var(--card);box-shadow:var(--shadow);border:2px solid transparent;overflow:hidden}
 .pl.turn{border-color:var(--c)}
 .pl .name{font-weight:700;display:flex;align-items:center;gap:8px}
 .pl .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
@@ -63,15 +64,77 @@ th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left;color:var(--mute);width:28px}
 td.z{color:var(--mute)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--card);border-radius:18px;padding:14px}
+.tile{background:var(--card);border-radius:20px;padding:14px;box-shadow:var(--shadow)}
 .tile .v{font-size:26px;font-weight:800;letter-spacing:-.5px}
 .tile .l{font-size:12px;color:var(--mute);margin-top:2px}
 .tile.wide{grid-column:span 2}
+.duel{padding:18px 16px}
+.duel .names{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}
+.duel .n{font-weight:700;font-size:15px;display:flex;justify-content:center;align-items:center;gap:6px}
+.duel .big{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;color:var(--c)}
+.duel .colon{font-size:28px;color:var(--mute);font-weight:700}
+.split{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:14px 0 12px;gap:3px}
+.split i{display:block;background:var(--c);border-radius:8px;min-width:6px}
+.verdict{font-size:17px;font-weight:700;text-align:center;margin:0}
+.form{display:flex;justify-content:center;gap:6px;margin:14px 0 4px;flex-wrap:wrap}
+.form b{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.rtile{border-radius:20px;padding:14px;background:color-mix(in srgb,var(--c) 13%,white);box-shadow:var(--shadow)}
+.rtile .ic{font-size:22px}
+.rtile .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:color-mix(in srgb,var(--c) 75%,black);margin-top:4px}
+.rtile .v{font-size:28px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin-top:2px}
+.rtile .v small{font-size:14px;font-weight:700;letter-spacing:0}
+.rtile .d{font-size:13px;color:#4a4f60;margin-top:4px;line-height:1.35}
+.metric{padding:14px 0;border-bottom:1px solid var(--line)}
+.metric:last-child{border-bottom:0;padding-bottom:0}.metric:first-child{padding-top:0}
+.metric .mt{font-weight:700}
+.metric .mh{font-size:12.5px;color:var(--mute);margin:1px 0 8px;line-height:1.35}
+.mrow{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:center;margin-top:5px;font-size:14px}
+.mrow .mb{height:10px;border-radius:6px;background:var(--bg);overflow:hidden}
+.mrow .mb i{display:block;height:100%;background:var(--c);border-radius:6px;opacity:.45}
+.mrow.win .mb i{opacity:1}
+.mrow .mv{font-variant-numeric:tabular-nums;min-width:74px;text-align:right}
+.mrow.win .mv{font-weight:800}
+.mrow .mv em{font-style:normal;color:var(--mute);font-size:12px;font-weight:400}
+.crown{font-size:12px}
 .login{max-width:360px;margin:12vh auto 0;display:grid;gap:10px}
 .err{color:var(--accent);font-size:14px;min-height:20px}
 .hist{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;background:transparent;color:var(--ink);border-radius:0;text-align:left}
 svg{width:100%;height:auto;display:block}
 .empty{text-align:center;color:var(--mute);padding:32px 8px}
+
+/* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
+html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
+html[data-theme="night"]{--bg:#171230;--card:#241d4a;--card2:#2f2761;--deep:#171230;--line:#372e70;--line2:#42387f;--ink:#f6f2ff;--mute:#a9a1d8;--accent:#c4a8ff;--accent-ink:#1b1240;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#f6f2ff;--h2:#a9a1d8;--ghost:#a9a1d8;--err:#ff9ec7;--sh:0 8px 24px rgba(0,0,0,.28)}
+html[data-theme]{font-family:Poppins,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+html[data-theme] .card,html[data-theme] .pl,html[data-theme] .tile,html[data-theme] .rtile{border-radius:28px;box-shadow:var(--sh)}
+html[data-theme] button,html[data-theme] button.primary{background:var(--accent);color:var(--accent-ink);border-radius:20px}
+html[data-theme] button.ghost{background:transparent;color:var(--ghost);box-shadow:none}
+html[data-theme] .card button.ghost{color:var(--mute)}
+html[data-theme] button.chip,html[data-theme] .quick button,html[data-theme] #zero{background:var(--card2);color:var(--ink);border:1.5px solid var(--line2)}
+html[data-theme] button.chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+html[data-theme] .hist{background:transparent;color:var(--ink);border-radius:0}
+html[data-theme] input,html[data-theme] textarea{background:var(--deep);color:var(--ink);border-color:var(--line2)}
+html[data-theme] input::placeholder,html[data-theme] textarea::placeholder{color:var(--mute)}
+html[data-theme] input:focus,html[data-theme] textarea:focus{outline-color:var(--accent)}
+html[data-theme] main h1{color:var(--h1);letter-spacing:-1px}
+html[data-theme] main h2{color:var(--h2)}
+html[data-theme] main > p.mute,html[data-theme] .login .mute,html[data-theme] .empty{color:var(--ghost)}
+html[data-theme] .err{color:var(--err)}
+html[data-theme] .bar,html[data-theme] .mrow .mb{background:var(--deep)}
+html[data-theme] .pl.turn{box-shadow:0 0 0 2px var(--c),0 0 26px color-mix(in srgb,var(--c) 40%,transparent)}
+html[data-theme] .rtile{background:var(--c)}
+html[data-theme] .rtile .t,html[data-theme] .rtile .v,html[data-theme] .rtile .d{color:#241c52}
+html[data-theme] .rtile .d{opacity:.8}
+html[data-theme] .form b{color:#241c52}
+html[data-theme] .verdict{color:#fff}
+html[data-theme] .duel .big{font-size:58px}
+html[data-theme] .mrow .mb i{opacity:.5}
+html[data-theme] .mrow.win .mb i{opacity:1}
+html[data-theme] nav{background:var(--card);border-top:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme] nav button{background:transparent;color:var(--mute);border-radius:16px}
+html[data-theme] nav button.on{background:var(--accent);color:var(--accent-ink)}
+html[data-theme="lila"] nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:26px;padding:6px;box-shadow:0 10px 28px rgba(40,20,120,.3)}
+html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -89,6 +152,14 @@ svg{width:100%;height:auto;display:block}
 <script>
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = s => document.querySelector(s);
+const THEME_KEY = "10tsend_theme";
+function applyTheme(t) {
+  if (t !== "night") t = "lila";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "night" ? "#171230" : "#e7e0ff";
+}
+(function () { let t = "lila"; try { t = localStorage.getItem(THEME_KEY) || "lila"; } catch (e) {} applyTheme(t); })();
 const COLORS = ["var(--p0)","var(--p1)","var(--p2)","var(--p3)","var(--p4)","var(--p5)"];
 const fmt = n => Number(n).toLocaleString("de-DE");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -268,32 +339,67 @@ function viewStats() {
   const s = computeStats(S.games, S.rounds);
   if (!s.gamesCount) return `<h1>Statistik</h1><div class="empty">Sobald das erste Spiel beendet ist, erscheinen hier eure Zahlen.</div>`;
   const r = s.records;
-  const tile = (v, l, w) => `<div class="tile ${w ? "wide" : ""}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
-  return `
-    <h1>Statistik</h1>
-    <h2>Siege</h2>
-    <div class="card">${s.players.map((p, i) => `
-      <div style="margin-bottom:${i < s.players.length - 1 ? 14 : 0}px">
-        <div class="row"><b class="grow">${esc(p.name)}</b><span><b>${p.wins}</b> von ${p.games} · ${Math.round(p.wins / p.games * 100)} %</span></div>
-        <div class="bar" style="--c:${COLORS[i % 6]}"><i style="width:${p.wins / p.games * 100}%"></i></div>
-      </div>`).join("")}</div>
-    <h2>Rekorde</h2>
-    <div class="tiles">
-      ${r.best ? tile(fmt(r.best.points), `Höchste Runde · ${esc(r.best.player)} · ${dstr(r.best.date)}`) : ""}
-      ${r.fastest ? tile(r.fastest.rounds + " Runden", `Schnellster Sieg · ${esc(r.fastest.player)} · ${dstr(r.fastest.date)}`) : ""}
-      ${r.comeback ? tile("−" + fmt(r.comeback.deficit), `Größtes Comeback · ${esc(r.comeback.player)} · ${dstr(r.comeback.date)}`) : ""}
-      ${r.mostZeros ? tile(r.mostZeros.count + "× Null", `Meiste Nullen in einem Spiel · ${esc(r.mostZeros.player)}`) : ""}
-    </div>
-    <h2>Pro Spieler</h2>
-    <div class="card"><table>
-      <tr><th></th>${s.players.map(p => `<th>${esc(p.name)}</th>`).join("")}</tr>
-      <tr><td>Ø</td>${s.players.map(p => `<td>${p.rounds ? fmt(Math.round(p.points / p.rounds)) : "–"}</td>`).join("")}</tr>
-      <tr><td>Best</td>${s.players.map(p => `<td>${fmt(p.best)}</td>`).join("")}</tr>
-      <tr><td>Nullen</td>${s.players.map(p => `<td>${p.zeros} <span class="mute">(${p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0} %)</span></td>`).join("")}</tr>
-      <tr><td>Strafen</td>${s.players.map(p => `<td>${p.penalties}</td>`).join("")}</tr>
-      <tr><td>Serie</td>${s.players.map(p => `<td>${p.bestStreak}</td>`).join("")}</tr>
-    </table>
-    <p class="small mute" style="margin:8px 0 0">Ø = Punkte pro Runde · Serie = längste Siegesserie</p></div>`;
+  const col = n => COLORS[Math.max(0, S.players.findIndex(p => p.name === n)) % 6];
+  const pl = [...s.players].sort((a, b) => S.players.findIndex(p => p.name === a.name) - S.players.findIndex(p => p.name === b.name));
+  const fin = S.games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
+  const total = fin.length;
+
+  // Duell-Karte
+  let verdict = "Gleichstand – alles offen!";
+  const sorted = [...pl].sort((a, b) => b.wins - a.wins);
+  if (pl.length > 1 && sorted[0].wins !== sorted[1].wins) {
+    const d = sorted[0].wins - sorted[1].wins;
+    verdict = `${esc(sorted[0].name)} führt mit ${d} ${d === 1 ? "Sieg" : "Siegen"} Vorsprung`;
+  }
+  const last = fin.slice(-10);
+  let run = 0; const lw = fin.length ? fin[fin.length - 1].winner : null;
+  for (let i = fin.length - 1; i >= 0 && fin[i].winner === lw; i--) run++;
+  const duel = `<div class="card duel">
+    <div class="small mute" style="text-align:center;margin-bottom:10px">Gewonnene Spiele · insgesamt ${total}</div>
+    <div class="names">${pl.length === 2 ? `
+      <div style="--c:${col(pl[0].name)}"><div class="n"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--c)"></span>${esc(pl[0].name)}</div><div class="big">${pl[0].wins}</div></div>
+      <div class="colon">:</div>
+      <div style="--c:${col(pl[1].name)}"><div class="n"><span class="dot" style="width:10px;height:10px;border-radius:50%;background:var(--c)"></span>${esc(pl[1].name)}</div><div class="big">${pl[1].wins}</div></div>` : pl.map(p => `<div style="--c:${col(p.name)}"><div class="n">${esc(p.name)}</div><div class="big">${p.wins}</div></div>`).join("")}</div>
+    <div class="split">${pl.map(p => `<i style="--c:${col(p.name)};flex:${Math.max(p.wins, 0.0001)}"></i>`).join("")}</div>
+    <p class="verdict">${verdict}</p>
+    <div class="small mute" style="text-align:center;margin-top:12px">Die letzten ${last.length} Spiele (ältestes links)</div>
+    <div class="form">${last.map(g => `<b style="--c:${col(g.winner)}">${esc(g.winner[0])}</b>`).join("")}</div>
+    ${run >= 2 ? `<p class="small" style="text-align:center;margin:8px 0 0">🔥 <b>${esc(lw)}</b> hat die letzten ${run} Spiele in Folge gewonnen</p>` : ""}
+  </div>`;
+
+  // Rekorde mit Erklärung
+  const rt = (c, ic, t, v, d) => `<div class="rtile" style="--c:${c}"><div class="ic">${ic}</div><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const tiles = [
+    r.best && rt(col(r.best.player), "🚀", "Höchste Runde", `${fmt(r.best.points)} <small>Punkte</small>`, `${esc(r.best.player)} am ${dstr(r.best.date)} – so viel gab es nie in einer einzigen Runde.`),
+    r.fastest && rt(col(r.fastest.player), "⚡", "Schnellster Sieg", `${r.fastest.rounds} <small>Runden</small>`, `${esc(r.fastest.player)} am ${dstr(r.fastest.date)} – das kürzeste Spiel bis zum Ziel.`),
+    r.comeback && rt(col(r.comeback.player), "🔄", "Größtes Comeback", `${fmt(r.comeback.deficit)} <small>Rückstand</small>`, `${esc(r.comeback.player)} lag am ${dstr(r.comeback.date)} so weit hinten und hat trotzdem gewonnen.`),
+    r.mostZeros && rt(col(r.mostZeros.player), "🥶", "Meiste Nullrunden", `${r.mostZeros.count} <small>in einem Spiel</small>`, `${esc(r.mostZeros.player)} hat in einem Spiel ${r.mostZeros.count}× nichts gepunktet.`)
+  ].filter(Boolean).join("");
+
+  // Vergleich Spieler gegen Spieler
+  const per = p => ({ avg: p.rounds ? Math.round(p.points / p.rounds) : 0, zq: p.rounds ? Math.round(p.zeros / p.rounds * 100) : 0 });
+  const metric = (title, hint, vals, fmtv, higherBetter) => {
+    const nums = vals.map(v => v.n); const max = Math.max(...nums, 1);
+    const bestV = higherBetter ? Math.max(...nums) : Math.min(...nums);
+    const tie = nums.every(x => x === nums[0]);
+    return `<div class="metric"><div class="mt">${title}</div><div class="mh">${hint}</div>${vals.map(v => {
+      const win = !tie && v.n === bestV;
+      return `<div class="mrow ${win ? "win" : ""}" style="--c:${col(v.name)}"><b style="color:var(--c)">${esc(v.name)}</b><div class="mb"><i style="width:${Math.max(4, v.n / max * 100)}%"></i></div><div class="mv">${win ? '<span class="crown">👑</span> ' : ""}${fmtv(v)}</div></div>`;
+    }).join("")}</div>`;
+  };
+  const rows = f => pl.map(p => ({ name: p.name, p, ...f(p) }));
+  const compare = `<div class="card">
+    ${metric("Ø Punkte pro Runde", "Wie viel im Schnitt bei einem Wurf herauskommt – mehr ist besser.", rows(p => ({ n: per(p).avg })), v => fmt(v.n), true)}
+    ${metric("Beste Einzelrunde", "Die höchste Punktzahl, die jemand in einer Runde geworfen hat.", rows(p => ({ n: p.best })), v => fmt(v.n), true)}
+    ${metric("Nullrunden", "Wie oft eine Runde 0 Punkte gebracht hat – weniger ist besser.", rows(p => ({ n: per(p).zq })), v => `${v.n} % <em>(${v.p.zeros}×)</em>`, false)}
+    ${metric("Strafen (−500)", "Wie oft 3 Nullrunden hintereinander bestraft wurden – weniger ist besser.", rows(p => ({ n: p.penalties })), v => `${v.n}×`, false)}
+    ${metric("Längste Siegesserie", "Wie viele Spiele in Folge gewonnen wurden.", rows(p => ({ n: p.bestStreak })), v => `${v.n} ${v.n === 1 ? "Spiel" : "Spiele"}`, true)}
+  </div>`;
+
+  return `<h1>Statistik</h1>
+    <h2>Wer liegt vorn?</h2>${duel}
+    <h2>Rekorde</h2><div class="tiles">${tiles}</div>
+    <h2>Direkter Vergleich</h2>${compare}`;
 }
 
 /* ---------- Ansicht: Verlauf ---------- */
@@ -335,11 +441,17 @@ function viewRules() {
   return `<h1>Hausregeln</h1>
     <p class="mute small">Gemeinsame Notizen. Speichert automatisch und erscheint auf beiden Handys.</p>
     <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
-    <p class="small mute" id="saved"></p>`;
+    <p class="small mute" id="saved"></p>
+    <h2>Look der App</h2>
+    <div class="card"><div class="chips">
+      <button class="chip ${document.documentElement.dataset.theme !== "night" ? "on" : ""}" data-theme-pick="lila">Lila Kontrast</button>
+      <button class="chip ${document.documentElement.dataset.theme === "night" ? "on" : ""}" data-theme-pick="night">Nacht Pastell</button>
+    </div><p class="small mute" style="margin:10px 0 0">Gilt nur für dieses Handy – ihr könnt also verschiedene Looks haben.</p></div>`;
 }
 
 /* ---------- Aktionen ---------- */
 function bind() {
+  document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); render(); });
   document.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => {
     const n = b.dataset.sel; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; render();
   });
