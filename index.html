@@ -181,6 +181,16 @@ svg{width:100%;height:auto;display:block}
 html[data-theme] .login .card .mute,html[data-theme] .login .card p{color:var(--mute)}
 html[data-theme] .login .card h2{color:var(--ink)}
 html[data-theme] .adm select{background:var(--deep);color:var(--ink);border-color:var(--line2)}
+.camlbl{display:block;text-align:center;padding:18px;border-radius:20px;font-weight:700;font-size:17px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.ph{padding:0;overflow:hidden}
+.ph.me{box-shadow:0 0 0 2px var(--accent)}
+.phimg{display:block;width:100%;padding:0;border-radius:0;background:var(--deep)}
+.phimg img{width:100%;max-height:70vh;object-fit:cover;display:block}
+.phc{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.phc small{color:var(--mute);font-size:12px}
+#lb{position:fixed;inset:0;z-index:20;background:rgba(10,6,30,.92);display:flex;align-items:center;justify-content:center;padding:12px}
+#lb[hidden]{display:none}
+#lb img{max-width:100%;max-height:100%;border-radius:14px}
 .mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
@@ -220,6 +230,7 @@ html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bot
 </head>
 <body>
 <main id="app"></main>
+<div id="lb" hidden onclick="this.hidden=true"></div>
 <nav id="nav" hidden>
   <button data-tab="game"><span>🎲</span>Spiel</button>
   <button data-tab="stats"><span>📊</span>Statistik</button>
@@ -274,13 +285,16 @@ async function fetchAllRounds() {
   return { data: all, error: null };
 }
 async function refresh() {
-  const [p, g, r, n] = await Promise.all([
+  const [p, g, r, n, ph] = await Promise.all([
     sb.from("players").select("*").order("created_at"),
     sb.from("games").select("*").order("created_at"),
     fetchAllRounds(),
-    sb.from("notes").select("*").eq("key", "house_rules")
+    sb.from("notes").select("*").eq("key", "house_rules"),
+    sb.from("game_photos").select("game_id")
   ]);
   const err = p.error || g.error || r.error || n.error;
+  S.photoIds = new Set((ph.data || []).map(x => x.game_id));
+  S.photosOk = !ph.error;
   if (err) { toast("Fehler: " + err.message); return; }
   S.players = p.data; S.games = g.data; S.rounds = r.data;
   S.rules = (n.data[0] && n.data[0].value) || "";
@@ -384,7 +398,7 @@ function start() { if (started) return; started = true; $("#nav").hidden = false
 /* ---------- Navigation ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   S.tab = b.dataset.tab; S.openGame = null; render(); window.scrollTo(0, 0);
-  if (S.tab === "score") loadScores(); if (S.tab === "rules") loadAdmin();
+  if (S.tab === "score") { loadScores(); if (S.scoreView === "photos") loadFeed(true); } if (S.tab === "rules") loadAdmin();
 });
 
 function render() {
@@ -436,9 +450,46 @@ const gs = g => gameState(g, S.rounds);
 const ptsCell = c => c ? `<td class="${c.pts <= 0 ? "z" : ""}">${c.pts === 0 ? "0" : c.pts < 0 ? "<b style='color:var(--accent)'>−" + fmt(-c.pts) + "</b>" : "+" + fmt(c.pts)} <span class="mute">· ${fmt(c.total)}</span></td>` : "<td></td>";
 
 /* ---------- Ansicht: Spiel ---------- */
+const PHOTO_FROM = "2026-12-07T00:00:00Z";   // nur Spiele ab hier brauchen ein Foto
+const pendingPhoto = () => S.photosOk ? S.games.filter(g => g.ended_at && g.ended_at >= PHOTO_FROM && !S.photoIds.has(g.id))
+  .sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at))[0] : null;
 function viewGame() {
+  const pg = pendingPhoto();
+  if (pg) return viewPhoto(pg);
   const g = activeGame();
   return g ? viewActive(g) : viewNew();
+}
+function viewPhoto(g) {
+  const st = gs(g);
+  return `<h1>Spiel beendet 🎉</h1>
+    <div class="card" style="text-align:center">
+      <div style="font-size:44px">🏆</div>
+      <h2 style="margin:6px 0 2px;text-transform:none;letter-spacing:0;font-size:22px;color:var(--ink)">${esc(g.winner || st.leader)} gewinnt</h2>
+      <p class="small mute" style="margin:0">${g.player_names.map(n => esc(n) + " " + fmt(st.totals[n])).join(" · ")}</p>
+    </div>
+    <p class="mute">Zum Abschluss ein Foto von der Runde! Es landet in der gemeinsamen Foto-Chronik.</p>
+    <label class="primary camlbl" id="camlbl">📸 Foto aufnehmen<input type="file" accept="image/*" capture id="cam" hidden></label>
+    <p class="err" id="camerr"></p>
+    <button class="ghost" id="nophoto">Ohne Foto beenden</button>`;
+}
+/* Foto verkleinern (max. 1280 px, JPEG) */
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => null);
+  let w, h, src;
+  if (bmp) { w = bmp.width; h = bmp.height; src = bmp; }
+  else { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); w = src.naturalWidth; h = src.naturalHeight; }
+  const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Foto konnte nicht verarbeitet werden")), "image/jpeg", 0.8));
+}
+async function uploadPhoto(game, file) {
+  const blob = await shrinkPhoto(file);
+  const path = `${S.profile.group_id}/${game.id}.jpg`;
+  const up = await sb.storage.from("game-photos").upload(path, blob, { contentType: "image/jpeg", upsert: true });
+  if (up.error) throw up.error;
+  const ins = await sb.from("game_photos").upsert({ game_id: game.id, group_id: S.profile.group_id, path }, { onConflict: "game_id" });
+  if (ins.error) throw ins.error;
 }
 function viewNew() {
   const lf = lastFinished();
@@ -788,7 +839,50 @@ async function loadScores() {
   S.scores = error ? [] : data; S.scoresLoaded = true;
   if (S.tab === "score") render();
 }
+/* ---------- Foto-Chronik ---------- */
+async function loadFeed(reset) {
+  if (S.feedBusy) return; S.feedBusy = true;
+  try {
+    const before = reset || !S.feed || !S.feed.length ? null : S.feed[S.feed.length - 1].created_at;
+    const { data, error } = await sb.rpc("photo_feed", { p_limit: 30, p_before: before });
+    if (error) { S.feedErr = error.message; if (!S.feed) S.feed = []; }
+    else {
+      S.feedErr = "";
+      const rows = data || [];
+      if (rows.length) {
+        const su = await sb.storage.from("game-photos").createSignedUrls(rows.map(r => r.path), 3600);
+        const map = {}; (su.data || []).forEach(x => { if (x.signedUrl) map[x.path] = x.signedUrl; });
+        rows.forEach(r => r.url = map[r.path]);
+      }
+      S.feedEnd = rows.length < 30;
+      S.feed = reset || !S.feed ? rows : S.feed.concat(rows);
+    }
+  } finally { S.feedBusy = false; }
+  if (S.tab === "score") render();
+}
+const fdate = d => new Date(d).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+function viewFeed() {
+  if (!S.feed) { return `<p class="empty">Lade …</p>`; }
+  if (S.feedErr) return `<p class="empty">Fotos konnten nicht geladen werden.<br><small>${esc(S.feedErr)}</small></p>`;
+  if (!S.feed.length) return `<p class="empty">Noch keine Fotos. Nach dem nächsten Spiel gibt es das erste. 📸</p>`;
+  let last = "";
+  const items = S.feed.map(r => {
+    const d = fdate(r.created_at), head = d !== last ? `<h2>${d}</h2>` : ""; last = d;
+    return head + `<div class="card ph ${r.mine ? "me" : ""}">
+      ${r.url ? `<button class="phimg" data-big="${esc(r.url)}"><img src="${esc(r.url)}" loading="lazy" alt="Spielfoto"></button>` : ""}
+      <div class="phc"><b>${esc(r.winner || "")} gewinnt</b><small>${r.player_names.map(esc).join(" · ")} · ${esc(r.runde)} · ${new Date(r.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></div></div>`;
+  }).join("");
+  return items + (S.feedEnd ? "" : `<button class="chip" id="morephotos" style="width:100%;margin-top:6px">Ältere laden</button>`);
+}
+function scoreTabs() {
+  const v = S.scoreView || "rank";
+  return `<div class="chips" style="margin:0 0 12px"><button class="chip ${v === "rank" ? "on" : ""}" data-sv="rank">Rangliste</button><button class="chip ${v === "photos" ? "on" : ""}" data-sv="photos">Fotos</button></div>`;
+}
 function viewScore() {
+  if ((S.scoreView || "rank") === "photos") return `<h1>Highscore</h1>${scoreTabs()}${viewFeed()}`;
+  return viewScoreRank();
+}
+function viewScoreRank() {
   if (!S.scoresLoaded) return `<h1>Highscore</h1><p class="empty">Lade …</p>`;
   const rows = S.scores || [];
   const board = (title, sub, key, unit) => {
@@ -804,8 +898,8 @@ function viewScore() {
           <i class="hb"><u data-w="${Math.round(r[key] / max * 100)}"></u></i>
         </div>`).join("")}</div>`;
   };
-  if (!rows.length) return `<h1>Highscore</h1><p class="empty">Noch keine beendeten Spiele. Sobald gespielt wurde, erscheinen hier die Besten.</p>`;
-  return `<h1>Highscore</h1>
+  if (!rows.length) return `<h1>Highscore</h1>${scoreTabs()}<p class="empty">Noch keine beendeten Spiele. Sobald gespielt wurde, erscheinen hier die Besten.</p>`;
+  return `<h1>Highscore</h1>${scoreTabs()}
     <p class="mute small">Alle Spieler der App im Vergleich. Du siehst nur Zahlen, keine Spiele anderer. Eure Runde ist hervorgehoben.</p>
     ${board("Meiste Spiele", "Insgesamt gespielte Spiele", "games_played", "")}
     ${board("Höchster Siegerscore", "Meiste Punkte, mit denen ein Spiel gewonnen wurde", "best_win", "")}
@@ -915,6 +1009,24 @@ function bind() {
     const { error } = await sb.rpc("admin_reject", { p_user: b.dataset.reject });
     if (error) return toast(error.message); loadAdmin();
   });
+  const cam = $("#cam");
+  if (cam) cam.onchange = async () => {
+    const f = cam.files && cam.files[0]; if (!f) return;
+    const lbl = $("#camlbl"), g = pendingPhoto(); if (!g) return;
+    lbl.firstChild.textContent = "Lade hoch …"; lbl.style.opacity = ".6"; lbl.style.pointerEvents = "none"; $("#camerr").textContent = "";
+    try { await uploadPhoto(g, f); S.scoresLoaded = false; S.feed = null; await refresh(); }
+    catch (e) { lbl.firstChild.textContent = "📸 Foto aufnehmen"; lbl.style.opacity = ""; lbl.style.pointerEvents = ""; $("#camerr").textContent = "Hochladen fehlgeschlagen: " + (e.message || e) + ". Bitte nochmal versuchen."; }
+  };
+  const np = $("#nophoto");
+  if (np) np.onclick = async () => {
+    if (!confirm("Wirklich ohne Foto beenden? Ein Foto macht die Chronik schöner.")) return;
+    const g = pendingPhoto(); if (!g) return;
+    const { error } = await sb.from("game_photos").upsert({ game_id: g.id, group_id: S.profile.group_id, path: null }, { onConflict: "game_id" });
+    if (error) return toast(error.message); refresh();
+  };
+  document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.scoreView = b.dataset.sv; if (S.scoreView === "photos" && !S.feed) loadFeed(true); render(); });
+  const more = $("#morephotos"); if (more) more.onclick = () => loadFeed(false);
+  document.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { const o = $("#lb"); o.innerHTML = `<img src="${b.dataset.big}" alt="">`; o.hidden = false; });
   const ru = $("#rules");
   if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
     S.rules = ru.value;

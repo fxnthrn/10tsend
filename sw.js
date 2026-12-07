@@ -1,5 +1,5 @@
 // Minimaler Service Worker: Netzwerk zuerst, Cache als Rückfall (damit die App auch kurz offline startet)
-const CACHE = "zehntausend-v3";
+const CACHE = "zehntausend-v4";
 self.addEventListener("install", e => { self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(clients.claim()); });
 self.addEventListener("fetch", e => {
