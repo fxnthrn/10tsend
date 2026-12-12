@@ -27,7 +27,8 @@ function gameState(g, allRounds) {
 
 // Zählt eine Null jetzt als dritte in Folge? (letzte zwei Runden des Spielers waren beide genau 0)
 function nextIsPenalty(st, player) {
-  const c = st.cols[player];
+  const c = player && st.cols[player];
+  if (!c) return false;
   return c.length >= 2 && c[c.length - 1].pts === 0 && c[c.length - 2].pts === 0;
 }
 

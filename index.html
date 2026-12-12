@@ -192,6 +192,35 @@ html[data-theme] .adm select{background:var(--deep);color:var(--ink);border-colo
 #lb[hidden]{display:none}
 #lb img{max-width:100%;max-height:100%;border-radius:14px}
 .mem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0}
+.iconbtn{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;padding:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.iconbtn svg{width:24px;height:24px}
+html[data-theme] .iconbtn{background:var(--card2);color:var(--ink);border:1.5px solid var(--line2);border-radius:16px}
+.sugg{margin-top:8px}
+.sugg:empty{display:none}
+.sugg .chip{font-size:14px;padding:8px 12px}
+.sugg .chip b{color:var(--accent)}
+.hint{font-size:13px;color:var(--mute);margin:6px 2px 0;min-height:18px}
+#sheet{position:fixed;inset:0;z-index:30;background:rgba(10,6,30,.55);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .box{width:100%;max-width:560px;background:var(--card);border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:sheetup .25s ease}
+html[data-theme] #sheet .box{background:var(--card)}
+html[data-theme] #sheet button.ghost{color:var(--mute)}
+#sheet h2{margin:0;color:var(--ink);font-size:20px;text-transform:none;letter-spacing:0}
+@keyframes sheetup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.pop{animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both}
+.finlist{padding:6px 14px}
+.fin{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);animation:pop .6s cubic-bezier(.2,.9,.3,1.3) both}
+.fin:last-child{border-bottom:0}
+.fin .fr{font-size:24px;text-align:center;font-weight:800;color:var(--mute)}
+.fin .fn{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.fin .fn b{display:flex;align-items:center;gap:8px;font-size:17px}
+.fin .fn .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.fin .fn small{color:var(--mute);font-size:12px}
+.fin .fp{font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.fin.first .fp{color:var(--c)}
+.fin.first .fn b{font-size:19px}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
@@ -231,6 +260,7 @@ html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bot
 <body>
 <main id="app"></main>
 <div id="lb" hidden onclick="this.hidden=true"></div>
+<div id="sheet" hidden></div>
 <nav id="nav" hidden>
   <button data-tab="game"><span>🎲</span>Spiel</button>
   <button data-tab="stats"><span>📊</span>Statistik</button>
@@ -302,7 +332,7 @@ async function refresh() {
 }
 let rt;
 const refreshSoon = () => { clearTimeout(rt); rt = setTimeout(() => { if (!isTyping()) refresh(); else rt = setTimeout(refreshSoon, 1500); }, 250); };
-function isTyping() { const a = document.activeElement; return a && a.tagName === "TEXTAREA"; }
+function isTyping() { const a = document.activeElement; return a && (a.tagName === "TEXTAREA" || a.id === "np" || a.id === "pts"); }
 function toast(m) { alert(m); }
 
 function subscribe() {
@@ -407,6 +437,17 @@ function render() {
   const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewRules();
   el.innerHTML = brandBar() + body;
   bind();
+  // Konfetti, sobald das gerade gespielte Spiel endet (auch auf dem zweiten Handy per Live-Sync)
+  const ag = activeGame();
+  if (ag) {
+    S._watchGame = ag.id;
+    const sa = gs(ag);
+    if (sa.done && !S.busy && S._autoFin !== ag.id) { S._autoFin = ag.id; finishGame(ag, sa.winner).then(() => refresh()); }
+  } else if (S._watchGame) {
+    const ge = S.games.find(x => x.id === S._watchGame);
+    if (ge && ge.ended_at) { S.endShow = ge.id; celebrate(); if (S.tab === "game") { el.innerHTML = brandBar() + viewGame(); bind(); } }
+    S._watchGame = null;
+  }
   const scoreAnim = S.tab === "score" && S.scoresLoaded && !S._scoreAnim; if (scoreAnim) S._scoreAnim = true; if (S.tab !== "score") S._scoreAnim = false;
   const animate = ((S.tab === "stats" && _prevTab !== "stats") || scoreAnim) && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   _prevTab = S.tab;
@@ -455,22 +496,42 @@ const pendingPhoto = () => S.photosOk ? S.games.filter(g => g.ended_at && g.ende
   .sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at))[0] : null;
 function viewGame() {
   const pg = pendingPhoto();
-  if (pg) return viewPhoto(pg);
+  if (pg) return viewEnd(pg, true);
   const g = activeGame();
-  return g ? viewActive(g) : viewNew();
+  if (g) return viewActive(g);
+  const eg = S.endShow && S.games.find(x => x.id === S.endShow && x.ended_at);
+  return eg ? viewEnd(eg, false) : viewNew();
 }
-function viewPhoto(g) {
-  const st = gs(g);
-  return `<h1>Spiel beendet 🎉</h1>
-    <div class="card" style="text-align:center">
-      <div style="font-size:44px">🏆</div>
-      <h2 style="margin:6px 0 2px;text-transform:none;letter-spacing:0;font-size:22px;color:var(--ink)">${esc(g.winner || st.leader)} gewinnt</h2>
-      <p class="small mute" style="margin:0">${g.player_names.map(n => esc(n) + " " + fmt(st.totals[n])).join(" · ")}</p>
+/* Endstand: Platzierung aller Spieler, danach Foto (Pflicht ab PHOTO_FROM) */
+function viewEnd(g, needPhoto) {
+  const st = gs(g), winner = g.winner || st.leader;
+  const order = g.player_names.slice().sort((a, b) => st.totals[b] - st.totals[a]);
+  const top = st.totals[order[0]];
+  const medal = ["🥇", "🥈", "🥉"];
+  let rank = 0, prev = null;
+  const rows = order.map((n, i) => {
+    if (st.totals[n] !== prev) { rank = i + 1; prev = st.totals[n]; }
+    const c = st.cols[n], best = Math.max(0, ...c.map(x => x.pts)), lastT = c.length ? c[c.length - 1].pts : null;
+    const ci = g.player_names.indexOf(n);
+    return `<div class="fin ${rank === 1 ? "first" : ""}" style="--c:${COLORS[ci % 6]};animation-delay:${200 + i * 140}ms">
+      <div class="fr">${rank <= 3 ? medal[rank - 1] : rank + "."}</div>
+      <div class="fn"><b><span class="dot"></span>${esc(n)}</b><small>${c.length} ${c.length === 1 ? "Wurf" : "Würfe"} · bester ${fmt(best)}${lastT !== null ? " · zuletzt " + (lastT < 0 ? "−" + fmt(-lastT) : fmt(lastT)) : ""}${rank > 1 ? " · " + fmt(top - st.totals[n]) + " zurück" : ""}</small></div>
+      <div class="fp">${fmt(st.totals[n])}</div></div>`;
+  }).join("");
+  return `<h1 class="pop">Spiel beendet 🎉</h1>
+    <div class="card pop" style="text-align:center">
+      <div style="font-size:48px;line-height:1">🏆</div>
+      <h2 style="margin:8px 0 2px;text-transform:none;letter-spacing:0;font-size:24px;color:var(--ink)">${esc(winner)} gewinnt!</h2>
+      <p class="small mute" style="margin:0">Ziel ${fmt(g.target)} · ${dstr(g.ended_at)}</p>
     </div>
-    <p class="mute">Zum Abschluss ein Foto von der Runde! Es landet in der gemeinsamen Foto-Chronik.</p>
+    <h2>Endstand</h2>
+    <div class="card finlist">${rows}</div>
+    ${needPhoto ? `<p class="mute">Zum Abschluss ein Foto von der Runde! Es landet in der gemeinsamen Foto-Chronik.</p>
     <label class="primary camlbl" id="camlbl">📸 Foto aufnehmen<input type="file" accept="image/*" capture id="cam" hidden></label>
     <p class="err" id="camerr"></p>
-    <button class="ghost" id="nophoto">Ohne Foto beenden</button>`;
+    <button class="ghost" id="nophoto">Ohne Foto beenden</button>`
+    : `<button class="primary" id="endok" style="width:100%">Neues Spiel</button>`}
+    <button class="ghost" id="confagain" style="width:100%">🎊 Nochmal Konfetti</button>`;
 }
 /* Foto verkleinern (max. 1280 px, JPEG) */
 async function shrinkPhoto(file) {
@@ -504,6 +565,8 @@ function viewNew() {
         <input id="np" class="grow" placeholder="Neuer Spieler (auch Gast)" maxlength="20">
         <button id="addp">+</button>
       </div>
+      <div class="chips sugg" id="npsug"></div>
+      <div class="hint" id="nphint"></div>
       <h2>Zielpunktzahl</h2>
       <input id="tg" type="number" inputmode="numeric" value="${S.target}" step="500" min="500">
       <p class="small mute">Die Reihenfolge der Auswahl ist die Wurfreihenfolge.</p>
@@ -515,6 +578,7 @@ function viewNew() {
 }
 function viewActive(g) {
   const st = gs(g);
+  if (st.done || !st.next) return `<h1>Spiel wird beendet …</h1><div class="card" style="text-align:center"><p style="margin:0 0 10px">Alle haben ihren letzten Wurf gemacht.</p><button class="primary" id="forcefin" style="width:100%">Endstand anzeigen</button></div>`;
   const maxR = Math.max(0, ...Object.values(st.counts));
   const rows = [];
   for (let i = maxR - 1; i >= 0; i--) {
@@ -523,7 +587,7 @@ function viewActive(g) {
     }).join("")}</tr>`);
   }
   return `
-    <div class="row"><h1 class="grow">Ziel ${fmt(g.target)}</h1><button class="ghost" id="abort">Abbrechen</button></div>
+    <div class="row"><h1 class="grow">Ziel ${fmt(g.target)}</h1>${st.trigger ? "" : `<button class="iconbtn" id="addlate" aria-label="Spieler hinzufügen" title="Spieler hinzufügen">${ICON_ADD}</button>`}<button class="ghost" id="abort">Abbrechen</button></div>
     ${S.flash ? `<div class="card" style="border:2px solid var(--accent)"><b>${esc(S.flash)}</b></div>` : ""}
     ${st.trigger ? `<div class="card" style="border:2px solid var(--accent)"><b>🏁 ${esc(st.trigger)} hat ${fmt(g.target)} erreicht.</b><br>
       <span class="small">${st.waiting.map(esc).join(", ")} ${st.waiting.length > 1 ? "haben" : "hat"} noch einen letzten Wurf.</span>
@@ -536,15 +600,15 @@ function viewActive(g) {
           <div class="bar"><i style="width:${Math.max(0, Math.min(100, st.totals[p] / g.target * 100))}%"></i></div>
         </div>`).join("")}
     </div>
-    <h2>Runde für ${esc(st.next)}</h2>
+    <h2>${st.trigger ? "Letzter Wurf für " : "Runde für "}${esc(st.next)}</h2>
     <div class="card entry">
-      <input id="pts" type="number" inputmode="numeric" placeholder="Punkte" min="0" step="50">
+      <input id="pts" type="number" inputmode="numeric" placeholder="${st.trigger ? "Punkte (leer = 0)" : "Punkte"}" min="0" step="50">${st.trigger && nextIsPenalty(st, st.next) ? `<div class="small mute" style="text-align:center">Achtung: Eine 0 wäre die 3. Null in Folge und zählt −500.</div>` : ""}
       <div class="quick">
         ${[50, 100, 200, 500].map(v => `<button data-add="${v}">+${v}</button>`).join("")}
       </div>
       <div class="row">
         <button id="zero" class="grow" style="background:var(--bg);color:var(--ink);border:1.5px solid var(--line)">${nextIsPenalty(st, st.next) ? "0 · Null (−500!)" : "0 · Null"}</button>
-        <button id="submit" class="primary grow">Eintragen</button>
+        <button id="submit" class="primary grow">${st.trigger ? "Letzten Wurf eintragen" : "Eintragen"}</button>
       </div>
       <button class="ghost" id="undo" ${st.rs.length ? "" : "disabled"}>↩ Letzte Runde löschen</button>
     </div>
@@ -970,11 +1034,9 @@ function bind() {
   const addp = $("#addp");
   if (addp) addp.onclick = async () => {
     const name = $("#np").value.trim(); if (!name) return;
-    if (!S.players.some(p => p.name.toLowerCase() === name.toLowerCase())) {
-      const { error } = await sb.from("players").insert({ name }); if (error) return toast(error.message);
-    }
-    const exact = (S.players.find(p => p.name.toLowerCase() === name.toLowerCase()) || { name }).name;
+    let exact; try { exact = await ensurePlayer(name); } catch (e) { return toast(e.message); }
     if (!S.sel.includes(exact)) S.sel.push(exact);
+    $("#np").value = ""; $("#np").blur();
     await refresh();
   };
   const tg = $("#tg"); if (tg) tg.onchange = () => S.target = Math.max(500, parseInt(tg.value) || 10000);
@@ -991,10 +1053,27 @@ function bind() {
   document.querySelectorAll("[data-add]").forEach(b => b.onclick = () => { const i = $("#pts"); i.value = (parseInt(i.value) || 0) + parseInt(b.dataset.add); });
   const z = $("#zero"); if (z) z.onclick = () => addRound(0);
   const sm = $("#submit");
-  if (sm) sm.onclick = () => { const v = parseInt($("#pts").value); if (isNaN(v) || v < 0) return toast("Bitte Punkte eingeben."); addRound(v); };
+  if (sm) sm.onclick = () => {
+    const raw = $("#pts").value.trim(), v = raw === "" ? NaN : parseInt(raw, 10);
+    const g = activeGame(), last = g && gs(g).trigger;
+    if (last && (raw === "" || v === 0)) return addRound(0);      // letzter Wurf: 0 / leer ist ok (3. Null = −500)
+    if (isNaN(v) || v < 0) return toast("Bitte Punkte eingeben (oder „0 · Null“ drücken).");
+    addRound(v);
+  };
+  const ptsIn = $("#pts"); if (ptsIn) ptsIn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); sm && sm.click(); } };
+  const al = $("#addlate"); if (al) al.onclick = openAddPlayer;
+  const npIn = $("#np");
+  if (npIn) {
+    const upd = () => showSuggestions(npIn.value, S.sel, $("#npsug"), $("#nphint"), n => { if (!S.sel.includes(n)) S.sel.push(n); npIn.value = ""; render(); });
+    npIn.oninput = upd;
+    npIn.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); addp && addp.click(); } };
+  }
   const un = $("#undo"); if (un) un.onclick = undo;
   const sk = $("#skiplast");
-  if (sk) sk.onclick = async () => { const g = activeGame(), st = gs(g); await finishGame(g, st.leader); await refresh(); };
+  if (sk) sk.onclick = async () => { if (S.busy) return; S.busy = true; try { const g = activeGame(); if (!g) return; const st = gs(g); const fe = await finishGame(g, st.leader); if (fe) toast("Fehler: " + fe.message); } finally { S.busy = false; } await refresh(); };
+  const ff = $("#forcefin"); if (ff) ff.onclick = async () => { const g = activeGame(); if (!g) return; const fe = await finishGame(g, gs(g).leader); if (fe) toast("Fehler: " + fe.message); refresh(); };
+  const eo = $("#endok"); if (eo) eo.onclick = () => { S.endShow = null; render(); window.scrollTo(0, 0); };
+  const ca = $("#confagain"); if (ca) ca.onclick = () => celebrate();
   document.querySelectorAll("[data-game]").forEach(b => b.onclick = () => { S.openGame = b.dataset.game; render(); window.scrollTo(0, 0); });
   const bk = $("#back"); if (bk) bk.onclick = () => { S.openGame = null; render(); };
   const dg = $("#delgame");
@@ -1035,7 +1114,111 @@ function bind() {
 }
 
 async function finishGame(g, winner) {
-  await sb.from("games").update({ ended_at: new Date().toISOString(), winner }).eq("id", g.id);
+  const { error } = await sb.from("games").update({ ended_at: new Date().toISOString(), winner }).eq("id", g.id);
+  return error;
+}
+
+/* ---------- Namensvorschläge ---------- */
+const normName = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+function nameMatches(q, exclude) {
+  const nq = normName(q); if (!nq) return [];
+  const ex = new Set(exclude.map(normName));
+  const pool = S.players.map(p => p.name).filter(n => !ex.has(normName(n)));
+  const starts = pool.filter(n => normName(n).startsWith(nq));
+  const inside = pool.filter(n => !normName(n).startsWith(nq) && normName(n).includes(nq));
+  return starts.concat(inside).slice(0, 6);
+}
+function showSuggestions(q, exclude, box, hint, pick) {
+  if (!box) return;
+  const list = nameMatches(q, exclude), nq = normName(q);
+  const hl = n => { const i = normName(n).indexOf(nq); return i < 0 ? esc(n) : esc(n.slice(0, i)) + "<b>" + esc(n.slice(i, i + q.trim().length)) + "</b>" + esc(n.slice(i + q.trim().length)); };
+  box.innerHTML = list.map(n => `<button type="button" class="chip" data-pick="${esc(n)}">${hl(n)}</button>`).join("");
+  box.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => pick(b.dataset.pick));
+  if (hint) {
+    const exact = S.players.find(p => normName(p.name) === nq);
+    const already = exclude.some(n => normName(n) === nq);
+    hint.textContent = !nq ? "" : already ? `${exact ? exact.name : q.trim()} ist schon dabei.` : exact ? `„${exact.name}“ gibt es schon – wird übernommen.` : list.length ? "Schon mal dabei gewesen? Antippen statt neu anlegen." : "Neuer Name – wird neu angelegt.";
+  }
+}
+async function ensurePlayer(name) {
+  const ex = S.players.find(p => normName(p.name) === normName(name));
+  if (ex) return ex.name;
+  const { error } = await sb.from("players").insert({ name });
+  if (error) throw error;
+  return name;
+}
+
+/* ---------- Spieler während des Spiels hinzufügen ---------- */
+const ICON_ADD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg>`;
+function openAddPlayer() {
+  const g = activeGame(); if (!g) return;
+  const sh = $("#sheet");
+  const others = S.players.map(p => p.name).filter(n => !g.player_names.some(x => normName(x) === normName(n)));
+  const maxR = Math.max(0, ...Object.values(gs(g).counts));
+  sh.innerHTML = `<div class="box" role="dialog" aria-label="Spieler hinzufügen">
+      <h2>Spieler hinzufügen</h2>
+      <p class="small mute" style="margin:0">Steigt mit 0 Punkten ein und ist so lange dran, bis die Runden aufgeholt sind${maxR ? ` (aktuell ${maxR} ${maxR === 1 ? "Runde" : "Runden"})` : ""}.</p>
+      <input id="lpn" placeholder="Name eingeben" maxlength="20" autocomplete="off" autocapitalize="words">
+      <div class="chips sugg" id="lpsug"></div>
+      <div class="hint" id="lphint"></div>
+      ${others.length ? `<div class="small mute">Oder direkt auswählen:</div><div class="chips">${others.map(n => `<button type="button" class="chip" data-late="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+      <div class="row" style="margin-top:6px"><button class="ghost grow" id="lpcancel">Abbrechen</button><button class="primary grow" id="lpok">Hinzufügen</button></div>
+    </div>`;
+  sh.hidden = false;
+  const inp = $("#lpn");
+  const close = () => { sh.hidden = true; sh.innerHTML = ""; };
+  const add = async name => {
+    name = String(name || "").trim(); if (!name) return inp.focus();
+    const g2 = activeGame(); if (!g2) return close();
+    if (g2.player_names.some(n => normName(n) === normName(name))) { $("#lphint").textContent = name + " ist schon dabei."; return; }
+    $("#lpok").disabled = true;
+    try {
+      const real = await ensurePlayer(name);
+      const { error } = await sb.from("games").update({ player_names: [...g2.player_names, real] }).eq("id", g2.id);
+      if (error) throw error;
+      close(); await refresh();
+    } catch (e) { $("#lpok").disabled = false; $("#lphint").textContent = "Fehler: " + (e.message || e); }
+  };
+  inp.oninput = () => showSuggestions(inp.value, g.player_names, $("#lpsug"), $("#lphint"), add);
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(inp.value); } };
+  sh.querySelectorAll("[data-late]").forEach(b => b.onclick = () => add(b.dataset.late));
+  $("#lpok").onclick = () => add(inp.value);
+  $("#lpcancel").onclick = close;
+  sh.onclick = e => { if (e.target === sh) close(); };
+  setTimeout(() => inp.focus(), 50);
+}
+
+/* ---------- Konfetti zum Spielende ---------- */
+function celebrate() {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const old = $("#confetti"); if (old) old.remove();
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const ctx = c.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight; c.width = W * dpr; c.height = H * dpr; ctx.scale(dpr, dpr);
+  const cols = ["#ff9ec7", "#80d6ff", "#86f0c8", "#ffd18a", "#c4a8ff", "#ff5a47", "#ffffff"];
+  const P = [];
+  const burst = (x, y, n, spread) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * spread, v = 7 + Math.random() * 9;
+    P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6.28, vr: (Math.random() - .5) * .35, c: cols[i % cols.length], s: Math.random() < .25 ? "dice" : Math.random() < .5 ? "circ" : "rect", t: Math.random() * 6.28 }); } };
+  burst(W * .2, H, 90, 1.1); burst(W * .8, H, 90, 1.1);
+  setTimeout(() => burst(W * .5, H * .95, 110, 1.6), 350);
+  let rain = 0; const rainer = setInterval(() => { for (let i = 0; i < 6; i++) P.push({ x: Math.random() * W, y: -20, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 2, w: 6 + Math.random() * 5, h: 8 + Math.random() * 8, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, c: cols[(Math.random() * cols.length) | 0], s: Math.random() < .5 ? "rect" : "circ", t: Math.random() * 6.28 }); if (++rain > 70) clearInterval(rainer); }, 80);
+  if (navigator.vibrate) try { navigator.vibrate([60, 40, 120]); } catch (e) {}
+  const t0 = performance.now();
+  const step = now => {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.vy += .22; p.vx *= .99; p.vy = Math.min(p.vy, 6 + p.h * .2); p.t += .08;
+      p.x += p.vx + Math.sin(p.t) * .8; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      if (p.s === "circ") { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, 6.28); ctx.fill(); }
+      else if (p.s === "dice") { const d = p.w + 6; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-d / 2, -d / 2, d, d, 3) : ctx.rect(-d / 2, -d / 2, d, d); ctx.fill(); ctx.fillStyle = "#241c52"; [[-.25, -.25], [.25, .25], [0, 0]].forEach(([a, b]) => { ctx.beginPath(); ctx.arc(a * d, b * d, 1.6, 0, 6.28); ctx.fill(); }); }
+      else ctx.fillRect(-p.w / 2, -p.h / 4, p.w, p.h / 2 * (0.4 + Math.abs(Math.cos(p.t))));
+      ctx.restore();
+    }
+    for (let i = P.length - 1; i >= 0; i--) if (P[i].y > H + 40) P.splice(i, 1);
+    if (now - t0 < 11000 && (P.length || rain <= 70)) requestAnimationFrame(step); else c.remove();
+  };
+  requestAnimationFrame(step);
 }
 async function addRound(points) {
   if (S.busy) return; S.busy = true;
@@ -1047,7 +1230,7 @@ async function addRound(points) {
     if (error) return toast(error.message);
     await refresh();
     const g2 = activeGame();
-    if (g2) { const st2 = gs(g2); if (st2.done) { await finishGame(g2, st2.winner); await refresh(); } }
+    if (g2) { const st2 = gs(g2); if (st2.done) { const fe = await finishGame(g2, st2.winner); if (fe) toast("Spiel konnte nicht beendet werden: " + fe.message); await refresh(); } }
   } finally { S.busy = false; }
 }
 async function undo() {
