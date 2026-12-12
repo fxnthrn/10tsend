@@ -221,6 +221,10 @@ html[data-theme] #sheet button.ghost{color:var(--mute)}
 .fin .fp{font-size:26px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .fin.first .fp{color:var(--c)}
 .fin.first .fn b{font-size:19px}
+.invbtn{display:block;text-align:center;padding:14px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--accent);color:var(--accent-ink)}
+html[data-theme] .invbtn{border-radius:20px}
+a.invlink{text-decoration:none;font-weight:600;font-size:14px;padding:10px}
+html[data-theme] a.invlink{color:var(--mute)}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
@@ -332,7 +336,7 @@ async function refresh() {
 }
 let rt;
 const refreshSoon = () => { clearTimeout(rt); rt = setTimeout(() => { if (!isTyping()) refresh(); else rt = setTimeout(refreshSoon, 1500); }, 250); };
-function isTyping() { const a = document.activeElement; return a && (a.tagName === "TEXTAREA" || a.id === "np" || a.id === "pts"); }
+function isTyping() { const a = document.activeElement; return a && ["TEXTAREA", "INPUT", "SELECT"].includes(a.tagName); }
 function toast(m) { alert(m); }
 
 function subscribe() {
@@ -341,8 +345,18 @@ function subscribe() {
 
 /* ---------- Auth ---------- */
 async function boot() {
-  const ftok = new URLSearchParams(location.search).get("freigabe");
+  const qs = new URLSearchParams(location.search);
+  const ftok = qs.get("freigabe");
   if (ftok) return showApproval(ftok);
+  const itok = qs.get("einladung");
+  if (itok) {
+    const { data: s0 } = await sb.auth.getSession();
+    if (s0.session) history.replaceState(null, "", location.pathname);
+    else {
+      const { data: inf } = await sb.rpc("invite_info", { p_token: itok });
+      if (inf && inf[0]) { S.invite = inf[0]; signupMode = !inf[0].used; }
+    }
+  }
   const { data } = await sb.auth.getSession();
   sb.auth.onAuthStateChange((_e, s) => { S.user = s && s.user; if (!S.user && !new URLSearchParams(location.search).get("freigabe")) showLogin(S.denyMsg); });
   if (data.session) {
@@ -356,6 +370,7 @@ function showLogin(msg) {
   $("#app").innerHTML = `
     <form class="login" id="lf">
       <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
+      ${S.invite ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.invite.used ? "Einladung schon angenommen" : "Du bist eingeladen!"}</b><p class="small mute" style="margin:4px 0 0">${S.invite.used ? "Einfach mit deiner E-Mail einloggen." : "Leg dein Konto mit dieser Adresse an, dann bist du sofort dabei."}</p></div>` : ""}
       ${signupMode ? '<input id="dn" type="text" placeholder="Dein Name (so sehen dich andere)" maxlength="24" autocomplete="nickname" required>' : ""}
       <input id="em" type="email" placeholder="E-Mail" autocomplete="username" required>
       <input id="pw" type="password" placeholder="${signupMode ? "Passwort wählen (mind. 6 Zeichen)" : "Passwort"}" autocomplete="${signupMode ? "new-password" : "current-password"}" minlength="6" required>
@@ -363,6 +378,7 @@ function showLogin(msg) {
       <button class="primary">${signupMode ? "Konto erstellen" : "Einloggen"}</button>
       <button type="button" class="ghost" id="swap">${signupMode ? "Schon ein Konto? Einloggen" : "Neu hier? Konto erstellen"}</button>
     </form>`;
+  if (S.invite) { $("#em").value = S.invite.email; const dn = $("#dn"); if (dn && S.invite.name) dn.value = S.invite.name; }
   $("#swap").onclick = () => { signupMode = !signupMode; showLogin(); };
   $("#lf").onsubmit = async e => {
     e.preventDefault();
@@ -370,11 +386,11 @@ function showLogin(msg) {
     if (signupMode) {
       const { data, error } = await sb.auth.signUp({ ...creds, options: { data: { display_name: $("#dn").value.trim() } } });
       if (error) return ($("#le").textContent = "Fehler: " + error.message);
-      if (data.session) location.reload();
+      if (data.session) location.href = location.pathname;
       else $("#le").textContent = "Fast fertig: Bitte bestätige den Link in der E-Mail und logge dich dann ein.";
     } else {
       const { error } = await sb.auth.signInWithPassword(creds);
-      if (error) $("#le").textContent = "Login fehlgeschlagen: " + error.message; else location.reload();
+      if (error) $("#le").textContent = "Login fehlgeschlagen: " + error.message; else location.href = location.pathname;
     }
   };
 }
@@ -971,10 +987,41 @@ function viewScoreRank() {
 }
 
 /* ---------- Freigaben (nur Admin) ---------- */
+/* ---------- Einladungen ---------- */
+const APP_URL = location.origin + location.pathname;
+function inviteLink(token) { return APP_URL + "?einladung=" + token; }
+function inviteMailto(email, name, token) {
+  const who = (S.profile && S.profile.display_name) || "Alex";
+  const body = `Hallo${name ? " " + name : ""},\n\nich lade dich zu 10τSEND ein, unserer App für das Würfelspiel 10.000 🎲\n\n1. Diesen Link öffnen: ${inviteLink(token)}\n2. Mit dieser E-Mail-Adresse (${email}) ein Konto erstellen. Du bist dann sofort freigeschaltet.\n3. Auf dem iPhone in Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen.\n\nBis bald beim Würfeln!\n${who}`;
+  return "mailto:" + email.replace(/[^A-Za-z0-9.!#$%&'*+/=?^_`{|}~@-]/g, "") + "?subject=" + encodeURIComponent(who + " lädt dich zu 10τSEND ein 🎲") + "&body=" + encodeURIComponent(body);
+}
+async function sendInvite() {
+  const em = $("#inv_em").value.trim(), nm = $("#inv_nm").value.trim(), grp = $("#inv_grp").value || null;
+  const res = $("#inv_res"), btn = $("#inv_go");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { res.innerHTML = '<p class="err" style="margin:0">Bitte eine gültige E-Mail-Adresse eingeben.</p>'; return; }
+  btn.disabled = true; btn.textContent = "Sende …"; res.innerHTML = "";
+  const { data, error } = await sb.rpc("admin_invite", { p_email: em, p_name: nm || null, p_group: grp });
+  if (error) { btn.disabled = false; btn.textContent = "✉️ Einladung senden"; res.innerHTML = `<p class="err" style="margin:0">${esc(error.message)}</p>`; return; }
+  const row = data && data[0];
+  let st = "none";
+  if (row && row.request_id) for (let i = 0; i < 14; i++) {
+    await new Promise(r => setTimeout(r, 600));
+    const r = await sb.rpc("admin_invite_status", { p_req: row.request_id });
+    st = r.error ? "failed: " + r.error.message : r.data;
+    if (st !== "pending") break;
+  }
+  const mail = inviteMailto(em, nm, row.token), link = inviteLink(row.token);
+  S.invRes = st === "sent"
+    ? `<p style="margin:0">✅ Einladung an <b>${esc(em)}</b> verschickt.</p>`
+    : `<p style="margin:0 0 8px">Einladung für <b>${esc(em)}</b> ist gespeichert. Der automatische Versand ging nicht, weil Resend ohne eigene Domain nur an dich selbst schicken darf. Schick sie einfach über deine Mail-App:</p>
+       <a class="primary invbtn" href="${mail}">📨 In Mail-App öffnen</a>
+       <button class="ghost" data-share="${esc(link)}" style="width:100%">Link teilen (WhatsApp, iMessage …)</button>`;
+  await loadAdmin(); render();
+}
 async function loadAdmin() {
   if (!S.profile || !S.profile.is_admin) return;
-  const [m, g] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups")]);
-  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data;
+  const [m, g, iv] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups"), sb.rpc("admin_invites")]);
+  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data; S.invites = iv.error ? null : iv.data;
   if (S.tab === "rules" && !isTyping()) render();
 }
 function viewAdmin() {
@@ -982,7 +1029,19 @@ function viewAdmin() {
   const pend = S.members.filter(m => m.status === "pending");
   const rest = S.members.filter(m => m.status !== "pending");
   const opts = ids => S.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
-  return `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
+  const inv = S.invites;
+  const invCard = inv === null ? "" : `<h2>Jemanden einladen</h2>
+    <div class="card adm">
+      <input id="inv_em" type="email" inputmode="email" placeholder="E-Mail-Adresse" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <input id="inv_nm" type="text" placeholder="Name (optional, z. B. Papa)" maxlength="24" autocomplete="off">
+      <select id="inv_grp"><option value="">Eigene neue Runde</option>${opts()}</select>
+      <small>Wer sich mit dieser Adresse registriert, ist sofort freigegeben und landet in der gewählten Runde.</small>
+      <button class="primary" id="inv_go">✉️ Einladung senden</button>
+      <div id="inv_res">${S.invRes || ""}</div>
+    </div>
+    ${inv.length ? `<div class="card adm"><small style="margin-bottom:2px">Offene Einladungen</small>${inv.map(i => `<div class="mem"><span><b>${esc(i.name || i.email)}</b><small>${i.name ? esc(i.email) + " · " : ""}${esc(i.group_name)} · ${dstr(i.invited_at)}</small></span>
+      <span style="display:flex;gap:2px"><a class="ghost invlink" href="${inviteMailto(i.email, i.name, i.token)}">Mail</a><button class="ghost" data-uninv="${esc(i.email)}">✕</button></span></div>`).join("")}</div>` : ""}`;
+  return invCard + `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
     ${pend.map(m => `<div class="card adm"><b>${esc(m.display_name || "")}</b><small>${esc(m.email)}</small>
       <select data-grp="${m.user_id}"><option value="">Eigene neue Runde</option>${opts()}</select>
       <div class="row"><button class="primary" data-approve="${m.user_id}">Freigeben</button><button class="ghost" data-reject="${m.user_id}">Ablehnen</button></div></div>`).join("") || '<p class="small mute">Keine offenen Anfragen.</p>'}
@@ -1106,6 +1165,17 @@ function bind() {
   document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.scoreView = b.dataset.sv; if (S.scoreView === "photos" && !S.feed) loadFeed(true); render(); });
   const more = $("#morephotos"); if (more) more.onclick = () => loadFeed(false);
   document.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { const o = $("#lb"); o.innerHTML = `<img src="${b.dataset.big}" alt="">`; o.hidden = false; });
+  const ig = $("#inv_go"); if (ig) ig.onclick = sendInvite;
+  document.querySelectorAll("[data-uninv]").forEach(b => b.onclick = async () => {
+    if (!confirm("Einladung für " + b.dataset.uninv + " löschen?")) return;
+    const { error } = await sb.rpc("admin_invite_delete", { p_email: b.dataset.uninv }); if (error) return toast(error.message);
+    S.invRes = ""; loadAdmin();
+  });
+  document.querySelectorAll("[data-share]").forEach(b => b.onclick = async () => {
+    const url = b.dataset.share, text = "Ich lade dich zu 10τSEND ein, unserer App für das Würfelspiel 10.000 🎲 Einfach hier ein Konto erstellen:";
+    if (navigator.share) { try { await navigator.share({ title: "10τSEND", text, url }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(text + " " + url); toast("Link kopiert."); } catch (e) { prompt("Link kopieren:", url); } }
+  });
   const ru = $("#rules");
   if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
     S.rules = ru.value;
