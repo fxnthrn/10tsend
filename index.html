@@ -40,6 +40,9 @@ button.primary{background:var(--accent);color:var(--accent-ink)}
 button.ghost{background:transparent;color:var(--mute);padding:10px}
 button.chip{background:var(--bg);color:var(--ink);border:1.5px solid var(--line);padding:10px 14px;border-radius:999px}
 button.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cmpbar{display:grid;gap:8px;padding:12px 14px}
+.cmpbar .chips{margin:0}
+.cmpbar .chip{padding:8px 14px;font-size:15px}
 button:disabled{opacity:.4}
 input,textarea{font:inherit;width:100%;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
@@ -646,8 +649,36 @@ const TS_DEF = {
   best:   { label: "Höchste Runde",sub: "Die bisher beste Einzelrunde. Der Wert steigt bei jedem neuen Rekord.", fmt: _num },
   endpts: { label: "Endpunkte",    sub: "Punkte am Spielende, gleitender Schnitt der letzten 5 Spiele.", fmt: _num }
 };
+/* ---------- Statistik: Auswahl, wer verglichen wird (pro Gerät gespeichert) ---------- */
+const CMP_KEY = "10ts_cmp";
+function statNamesAll() {
+  const seen = new Set(); S.games.filter(g => g.ended_at).forEach(g => g.player_names.forEach(n => seen.add(n)));
+  const order = S.players.map(p => p.name);
+  return [...seen].sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+}
+function statSel() {
+  const all = statNamesAll();
+  if (!S.cmp) { try { S.cmp = JSON.parse(localStorage.getItem(CMP_KEY) || "null"); } catch (e) { S.cmp = null; } }
+  const sel = Array.isArray(S.cmp) ? S.cmp.filter(n => all.includes(n)) : [];
+  return sel.length ? sel : all;
+}
+function setStatSel(sel) { S.cmp = sel; try { localStorage.setItem(CMP_KEY, JSON.stringify(sel)); } catch (e) {} }
+function statData() {
+  const sel = new Set(statSel());
+  const games = S.games.filter(g => g.player_names.every(n => sel.has(n)));
+  const ids = new Set(games.map(g => g.id));
+  return { games, rounds: S.rounds.filter(r => ids.has(r.game_id)) };
+}
+function cmpBar() {
+  const all = statNamesAll(); if (all.length < 3) return "";
+  const sel = statSel(), shown = statData().games.filter(g => g.ended_at).length, tot = S.games.filter(g => g.ended_at).length;
+  return `<div class="card cmpbar"><div class="small mute">Vergleichen</div>
+    <div class="chips">${all.map(n => `<button class="chip ${sel.includes(n) ? "on" : ""}" data-cmp="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+    <div class="small mute">${shown} von ${tot} Spielen · Spiele mit anderen Mitspielern sind ausgeblendet.</div></div>`;
+}
 function tsModel() {
-  const ts = timeSeries(S.games, S.rounds);
+  const D0 = statData();
+  const ts = timeSeries(D0.games, D0.rounds);
   const names = S.players.map(p => p.name).filter(n => ts.names.includes(n));
   return { ts, names };
 }
@@ -753,14 +784,16 @@ function mountTs(animate) {
 
 /* ---------- Ansicht: Statistik ---------- */
 function viewStats() {
-  const s = computeStats(S.games, S.rounds);
-  if (!s.gamesCount) return `<h1>Statistik</h1><div class="empty">Sobald das erste Spiel beendet ist, erscheinen hier eure Zahlen.</div>`;
+  if (!S.games.some(g => g.ended_at)) return `<h1>Statistik</h1><div class="empty">Sobald das erste Spiel beendet ist, erscheinen hier eure Zahlen.</div>`;
+  const SD = statData();
+  const s = computeStats(SD.games, SD.rounds);
+  if (!s.gamesCount) return `<h1>Statistik</h1>${cmpBar()}<div class="empty">Mit dieser Auswahl gibt es noch kein beendetes Spiel.</div>`;
   const r = s.records;
-  const ex = extraStats(S.games, S.rounds);
+  const ex = extraStats(SD.games, SD.rounds);
   const col = n => COLORS[Math.max(0, S.players.findIndex(p => p.name === n)) % 6];
   const pl = [...s.players].sort((a, b) => S.players.findIndex(p => p.name === a.name) - S.players.findIndex(p => p.name === b.name));
   const exOf = n => ex.players.find(p => p.name === n) || { buckets: [0, 0, 0, 0, 0, 0], throws: 0, konterChances: 0, konterWins: 0, maxDeficitWon: 0, winRounds: [], nullFree: 0, nearPen: 0 };
-  const fin = S.games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
+  const fin = SD.games.filter(g => g.ended_at).sort((a, b) => new Date(a.ended_at) - new Date(b.ended_at));
   const total = fin.length;
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   let rise = 0; const rz = () => `style="--d:${(rise++) * 70}ms"`;
@@ -868,7 +901,7 @@ function viewStats() {
     ${metric("Längste Siegesserie", "Wie viele Spiele in Folge gewonnen wurden.", rows(p => ({ n: p.bestStreak })), v => `${v.n} ${v.n === 1 ? "Spiel" : "Spiele"}`, true)}
   </div>`;
 
-  return `<h1>Statistik</h1>
+  return `<h1>Statistik</h1>${cmpBar()}
     <h2>Wer liegt vorn?</h2>${duel}
     <h2>Entwicklung über die Zeit</h2><div class="card rise" id="tsCard" ${rz()}></div>
     ${awards ? `<h2>Auszeichnungen</h2><div class="awards">${awards}</div>` : ""}
@@ -1087,6 +1120,12 @@ function viewRules() {
 /* ---------- Aktionen ---------- */
 function bind() {
   document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); render(); });
+  document.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => {
+    const n = b.dataset.cmp, cur = statSel();
+    const next = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n];
+    if (!next.length) return toast("Mindestens eine Person muss ausgewählt sein.");
+    setStatSel(next); render();
+  });
   document.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => {
     const n = b.dataset.sel; S.sel = S.sel.includes(n) ? S.sel.filter(x => x !== n) : [...S.sel, n]; render();
   });
