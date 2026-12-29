@@ -231,6 +231,24 @@ html[data-theme] a.invlink{color:var(--mute)}
 #upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:700;box-shadow:0 10px 28px rgba(40,20,120,.35);animation:sheetup .3s ease}
 #upd[hidden]{display:none}
 #upd button{background:var(--accent-ink);color:var(--accent);padding:9px 14px;border-radius:12px;font-weight:700}
+.brand .gsw{margin-left:auto;display:inline-flex;align-items:center;gap:4px;max-width:55%;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:700;background:var(--card);color:var(--ink);box-shadow:var(--shadow);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+html[data-theme] .brand .gsw{background:var(--card2);color:var(--ink);border:1.5px solid var(--line2);border-radius:999px}
+.brand .gsw.one{opacity:1;background:transparent !important;border:0 !important;box-shadow:none;color:var(--h2,var(--mute))}
+.brand .gsw .car{font-size:11px;opacity:.8}
+.gdot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.glist{display:grid;gap:8px}
+.gitem{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+html[data-theme] .gitem{background:var(--deep);color:var(--ink);border-color:var(--line2);border-radius:16px}
+.gitem.on{border-color:var(--accent)}
+.gitem small{display:block;color:var(--mute);font-weight:400;font-size:12px;margin-top:2px}
+.mchip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1.5px solid var(--line);border-radius:999px;padding:6px 6px 6px 12px;font-size:14px}
+html[data-theme] .mchip{background:var(--deep);border-color:var(--line2)}
+.mchip button{background:transparent !important;color:var(--mute) !important;padding:2px 6px;font-size:12px;border-radius:999px !important}
+.plink{width:auto;max-width:55%;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+html[data-theme] .plink{background:var(--deep);border-color:var(--line2);color:var(--ink)}
+.qrbox{background:#fff;border-radius:20px;padding:14px;margin:0 auto;width:min(260px,70vw)}
+.qrbox svg{display:block;width:100%;height:auto}
+.mvlist{max-height:34vh;overflow:auto;display:grid;gap:4px;font-size:13px}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
@@ -309,14 +327,19 @@ function logoSvg(size) {
   const id = "lg" + (_lg++);
   return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="10τSEND"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2468"/><stop offset="1" stop-color="#14102c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#${id})"/><g transform="translate(58.2 193.6) scale(0.78)"><clipPath id="CX${id}"><rect x="-2" y="0" width="144" height="160"/></clipPath><g clip-path="url(#CX${id})" fill="none" stroke="#f6f2ff" stroke-width="36"><path d="M-14 -17 L154 177 M154 -17 L-14 177"/></g></g><g transform="translate(201.4 193.6) scale(0.78)"><g fill="none" stroke="#ff9ec7" stroke-width="34" stroke-linejoin="miter"><path d="M0 17 H140 M70 17 V98 A45 45 0 0 0 115 143 H128"/></g></g><g transform="translate(344.6 193.6) scale(0.78)"><g fill="#80d6ff"><path d="M0 66 L132 0 L62 92 Z"/><path d="M140 12 L92 160 L72 104 Z"/></g></g></svg>`;
 }
-const brandBar = () => `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b></div>`;
+const brandBar = () => {
+  const g = typeof curGroup === "function" ? curGroup() : null;
+  const many = S.myGroups && S.myGroups.length > 1;
+  const busyElsewhere = many && S.activeIn && S.myGroups.some(x => x.id !== S.gid && S.activeIn.has(x.id));
+  return `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b>${g ? `<button class="gsw ${many ? "" : "one"}" id="gsw" ${many ? "" : "disabled"}>${esc(g.name)}${many ? ` <span class="car">▾</span>${busyElsewhere ? '<i class="gdot"></i>' : ""}` : ""}</button>` : ""}</div>`;
+};
 
 /* ---------- Daten ---------- */
 /* Supabase liefert pro Abfrage max. 1000 Zeilen -> seitenweise holen */
 async function fetchAllRounds() {
   let all = [], from = 0; const step = 1000;
   for (;;) {
-    const { data, error } = await sb.from("rounds").select("*")
+    const { data, error } = await sb.from("rounds").select("*").eq("group_id", S.gid)
       .order("created_at").order("id").range(from, from + step - 1);
     if (error) return { data: null, error };
     all = all.concat(data);
@@ -325,14 +348,37 @@ async function fetchAllRounds() {
   }
   return { data: all, error: null };
 }
+/* ---------- Runden (mehrere pro Konto) ---------- */
+const GID_KEY = "10ts_gid";
+async function loadGroups() {
+  const { data, error } = await sb.rpc("my_groups_info");
+  if (error) { toast("Fehler: " + error.message); return; }
+  S.myGroups = data || [];
+  let saved = null; try { saved = localStorage.getItem(GID_KEY); } catch (e) {}
+  const ids = S.myGroups.map(g => g.id);
+  S.gid = ids.includes(S.gid) ? S.gid : ids.includes(saved) ? saved : ids.includes(S.profile.group_id) ? S.profile.group_id : ids[0] || null;
+}
+const curGroup = () => (S.myGroups || []).find(g => g.id === S.gid);
+function switchGroup(id) {
+  if (id === S.gid) return;
+  S.gid = id; try { localStorage.setItem(GID_KEY, id); } catch (e) {}
+  S.sel = []; S.openGame = null; S.endShow = null; S._watchGame = null; S._autoFin = null; S.cmp = null; S.flash = "";
+  S.players = []; S.games = []; S.rounds = []; S.rules = "";
+  refresh();
+}
 async function refresh() {
-  const [p, g, r, n, ph] = await Promise.all([
-    sb.from("players").select("*").order("created_at"),
-    sb.from("games").select("*").order("created_at"),
+  if (!S.gid) { $("#app").innerHTML = brandBar() + `<h1>Keine Runde</h1><div class="empty">Du bist noch in keiner Runde. Lass dir von Alex einen Beitrittslink schicken.</div>`; return; }
+  const gid = S.gid;
+  const [p, g, r, n, ph, act] = await Promise.all([
+    sb.from("players").select("*").eq("group_id", gid).order("created_at"),
+    sb.from("games").select("*").eq("group_id", gid).order("created_at"),
     fetchAllRounds(),
-    sb.from("notes").select("*").eq("key", "house_rules"),
-    sb.from("game_photos").select("game_id")
+    sb.from("notes").select("*").eq("group_id", gid).eq("key", "house_rules"),
+    sb.from("game_photos").select("game_id").eq("group_id", gid),
+    sb.from("games").select("group_id").is("ended_at", null)
   ]);
+  if (gid !== S.gid) return;   // inzwischen gewechselt
+  S.activeIn = new Set((act.data || []).map(x => x.group_id));
   const err = p.error || g.error || r.error || n.error;
   S.photoIds = new Set((ph.data || []).map(x => x.game_id));
   S.photosOk = !ph.error;
@@ -355,6 +401,15 @@ async function boot() {
   const qs = new URLSearchParams(location.search);
   const ftok = qs.get("freigabe");
   if (ftok) return showApproval(ftok);
+  const jtok = qs.get("beitreten");
+  if (jtok) { try { localStorage.setItem(JOIN_KEY, jtok); } catch (e) {} history.replaceState(null, "", location.pathname); }
+  let jt = null; try { jt = localStorage.getItem(JOIN_KEY); } catch (e) {}
+  if (jt) {
+    const { data: ji } = await sb.rpc("join_info", { p_token: jt });
+    if (ji && ji[0]) S.join = { token: jt, name: ji[0].group_name, valid: ji[0].valid };
+    else S.join = { token: jt, name: "", valid: false };
+    if (!S.join.valid) { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} }
+  }
   const itok = qs.get("einladung");
   if (itok) {
     const { data: s0 } = await sb.auth.getSession();
@@ -365,6 +420,7 @@ async function boot() {
     }
   }
   const { data } = await sb.auth.getSession();
+  if (!data.session && S.join && S.join.valid) signupMode = true;
   sb.auth.onAuthStateChange((_e, s) => { S.user = s && s.user; if (!S.user && !new URLSearchParams(location.search).get("freigabe")) showLogin(S.denyMsg); });
   if (data.session) {
     S.user = data.session.user;
@@ -372,11 +428,13 @@ async function boot() {
   } else showLogin();
 }
 let signupMode = false;
+const JOIN_KEY = "10ts_join";
 function showLogin(msg) {
   $("#nav").hidden = true;
   $("#app").innerHTML = `
     <form class="login" id="lf">
       <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
+      ${S.join ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.join.valid ? "Einladung in die Runde „" + esc(S.join.name) + "“" : "Dieser Beitrittslink ist abgelaufen oder wurde schon benutzt."}</b><p class="small mute" style="margin:4px 0 0">${S.join.valid ? "Leg ein Konto an oder log dich ein, dann bist du sofort dabei." : "Frag nach einem neuen Link."}</p></div>` : ""}
       ${S.invite ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.invite.used ? "Einladung schon angenommen" : "Du bist eingeladen!"}</b><p class="small mute" style="margin:4px 0 0">${S.invite.used ? "Einfach mit deiner E-Mail einloggen." : "Leg dein Konto mit dieser Adresse an, dann bist du sofort dabei."}</p></div>` : ""}
       ${signupMode ? '<input id="dn" type="text" placeholder="Dein Name (so sehen dich andere)" maxlength="24" autocomplete="nickname" required>' : ""}
       <input id="em" type="email" placeholder="E-Mail" autocomplete="username" required>
@@ -391,8 +449,11 @@ function showLogin(msg) {
     e.preventDefault();
     const creds = { email: $("#em").value.trim(), password: $("#pw").value };
     if (signupMode) {
-      const { data, error } = await sb.auth.signUp({ ...creds, options: { data: { display_name: $("#dn").value.trim() } } });
+      const meta = { display_name: $("#dn").value.trim() };
+      if (S.join && S.join.valid) meta.join_token = S.join.token;
+      const { data, error } = await sb.auth.signUp({ ...creds, options: { data: meta } });
       if (error) return ($("#le").textContent = "Fehler: " + error.message);
+      if (meta.join_token) { try { localStorage.removeItem(JOIN_KEY); localStorage.removeItem(GID_KEY); } catch (e) {} }
       if (data.session) location.href = location.pathname;
       else $("#le").textContent = "Fast fertig: Bitte bestätige den Link in der E-Mail und logge dich dann ein.";
     } else {
@@ -406,6 +467,7 @@ async function gate() {
   const { data, error } = await sb.from("profiles").select("*").eq("user_id", S.user.id).maybeSingle();
   if (error || !data) { S.denyMsg = "Konto nicht gefunden. Bitte neu registrieren."; await sb.auth.signOut(); return showLogin(S.denyMsg); }
   S.profile = data;
+  if (S.join && S.join.valid) return showJoin();
   if (data.status === "approved") return start();
   showWaiting(data);
 }
@@ -425,6 +487,24 @@ function showWaiting(pr) {
     </div>`;
   const rc = $("#recheck"); if (rc) rc.onclick = () => gate();
   $("#logout").onclick = async () => { await sb.auth.signOut(); location.href = location.pathname; };
+}
+/* Beitreten: eingeloggtes Konto tritt per Link/QR einer Runde bei */
+function showJoin() {
+  $("#nav").hidden = true;
+  $("#app").innerHTML = `<div class="login"><div class="loginlogo">${logoSvg(88)}<div class="wm">10<span>τ</span>SEND</div></div>
+    <div class="card" style="text-align:center"><div style="font-size:40px">🎲</div><p class="small mute" style="margin:6px 0 4px">Einladung in die Runde</p>
+      <h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:24px;color:var(--ink)">${esc(S.join.name)}</h2></div>
+    <p class="err" id="jerr"></p>
+    <button class="primary" id="jyes">Beitreten</button><button class="ghost" id="jno">Nicht jetzt</button></div>`;
+  const done = () => { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} S.join = null; };
+  $("#jyes").onclick = async () => {
+    $("#jyes").disabled = true;
+    const { data, error } = await sb.rpc("join_group", { p_token: S.join.token });
+    if (error) { $("#jyes").disabled = false; $("#jerr").textContent = error.message; return; }
+    done(); try { localStorage.setItem(GID_KEY, data); } catch (e) {}
+    location.href = location.pathname;
+  };
+  $("#jno").onclick = () => { done(); gate(); };
 }
 /* Freigabe-Seite: öffnet sich über den Link in der Mail */
 async function showApproval(tok) {
@@ -446,7 +526,7 @@ async function showApproval(tok) {
   $("#yes").onclick = () => decide(true); $("#no").onclick = () => decide(false);
 }
 let started = false;
-function start() { if (started) return; started = true; $("#nav").hidden = false; subscribe(); refresh(); }
+async function start() { if (started) return; started = true; $("#nav").hidden = false; await loadGroups(); subscribe(); refresh(); }
 
 /* ---------- Navigation ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -569,10 +649,10 @@ async function shrinkPhoto(file) {
 }
 async function uploadPhoto(game, file) {
   const blob = await shrinkPhoto(file);
-  const path = `${S.profile.group_id}/${game.id}.jpg`;
+  const path = `${game.group_id}/${game.id}.jpg`;
   const up = await sb.storage.from("game-photos").upload(path, blob, { contentType: "image/jpeg", upsert: true });
   if (up.error) throw up.error;
-  const ins = await sb.from("game_photos").upsert({ game_id: game.id, group_id: S.profile.group_id, path }, { onConflict: "game_id" });
+  const ins = await sb.from("game_photos").upsert({ game_id: game.id, group_id: game.group_id, path }, { onConflict: "game_id" });
   if (ins.error) throw ins.error;
 }
 function viewNew() {
@@ -662,11 +742,11 @@ function statNamesAll() {
 }
 function statSel() {
   const all = statNamesAll();
-  if (!S.cmp) { try { S.cmp = JSON.parse(localStorage.getItem(CMP_KEY) || "null"); } catch (e) { S.cmp = null; } }
+  if (!S.cmp) { try { S.cmp = JSON.parse(localStorage.getItem(CMP_KEY + ":" + S.gid) || "null"); } catch (e) { S.cmp = null; } }
   const sel = Array.isArray(S.cmp) ? S.cmp.filter(n => all.includes(n)) : [];
   return sel.length ? sel : all;
 }
-function setStatSel(sel) { S.cmp = sel; try { localStorage.setItem(CMP_KEY, JSON.stringify(sel)); } catch (e) {} }
+function setStatSel(sel) { S.cmp = sel; try { localStorage.setItem(CMP_KEY + ":" + S.gid, JSON.stringify(sel)); } catch (e) {} }
 function statData() {
   const sel = new Set(statSel());
   const games = S.games.filter(g => g.player_names.every(n => sel.has(n)));
@@ -1057,8 +1137,8 @@ async function sendInvite() {
 }
 async function loadAdmin() {
   if (!S.profile || !S.profile.is_admin) return;
-  const [m, g, iv] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups"), sb.rpc("admin_invites")]);
-  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data; S.invites = iv.error ? null : iv.data;
+  const [m, g] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups_full")]);
+  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data;
   if (S.tab === "rules" && !isTyping()) render();
 }
 function viewAdmin() {
@@ -1066,30 +1146,41 @@ function viewAdmin() {
   const pend = S.members.filter(m => m.status === "pending");
   const rest = S.members.filter(m => m.status !== "pending");
   const opts = ids => S.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
-  const inv = S.invites;
-  const invCard = inv === null ? "" : `<h2>Jemanden einladen</h2>
-    <div class="card adm">
-      <input id="inv_em" type="email" inputmode="email" placeholder="E-Mail-Adresse" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <input id="inv_nm" type="text" placeholder="Name (optional, z. B. Papa)" maxlength="24" autocomplete="off">
-      <select id="inv_grp"><option value="">Eigene neue Runde</option>${opts()}</select>
-      <small>Wer sich mit dieser Adresse registriert, ist sofort freigegeben und landet in der gewählten Runde.</small>
-      <button class="primary" id="inv_go">✉️ Einladung senden</button>
-      <div id="inv_res">${S.invRes || ""}</div>
-    </div>
-    ${inv.length ? `<div class="card adm"><small style="margin-bottom:2px">Offene Einladungen</small>${inv.map(i => `<div class="mem"><span><b>${esc(i.name || i.email)}</b><small>${i.name ? esc(i.email) + " · " : ""}${esc(i.group_name)} · ${dstr(i.invited_at)}</small></span>
-      <span style="display:flex;gap:2px"><a class="ghost invlink" href="${inviteMailto(i.email, i.name, i.token)}">Mail</a><button class="ghost" data-uninv="${esc(i.email)}">✕</button></span></div>`).join("")}</div>` : ""}`;
-  return invCard + `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
+  const approved = S.members.filter(m => m.status === "approved");
+  const runden = `<h2>Runden</h2>
+    ${S.groups.map(g => { const mem = g.members || []; const others = approved.filter(a => !mem.some(x => x.user_id === a.user_id));
+      return `<div class="card adm"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(g.name)}${g.id === S.gid ? ' <span class="pill">offen</span>' : ""}</b><button class="ghost" data-gren="${g.id}" style="padding:6px">✏️</button></div>
+      <small>${g.games} ${g.games === 1 ? "Spiel" : "Spiele"}</small>
+      <div class="chips">${mem.map(x => `<span class="mchip">${esc(x.name)}${x.user_id !== S.user.id ? `<button data-grem="${g.id}|${x.user_id}" aria-label="entfernen">✕</button>` : ""}</span>`).join("")}</div>
+      ${others.length ? `<select data-gadd="${g.id}"><option value="">+ Vorhandenes Konto hinzufügen …</option>${others.map(a => `<option value="${a.user_id}">${esc(a.display_name || a.email)}</option>`).join("")}</select>` : ""}
+      <button class="primary" data-gqr="${g.id}">📲 Beitreten-QR / Link</button></div>`; }).join("")}
+    <div class="card adm"><input id="ng_name" placeholder="Name der neuen Runde, z. B. Alex & Marcel" maxlength="40"><button class="primary" id="ng_go">+ Neue Runde anlegen</button></div>`;
+  return runden + `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
     ${pend.map(m => `<div class="card adm"><b>${esc(m.display_name || "")}</b><small>${esc(m.email)}</small>
       <select data-grp="${m.user_id}"><option value="">Eigene neue Runde</option>${opts()}</select>
       <div class="row"><button class="primary" data-approve="${m.user_id}">Freigeben</button><button class="ghost" data-reject="${m.user_id}">Ablehnen</button></div></div>`).join("") || '<p class="small mute">Keine offenen Anfragen.</p>'}
     <div class="card adm">${rest.map(m => `<div class="mem"><span><b>${esc(m.display_name || "")}</b><small>${esc(m.email)} · ${esc(m.group_name || "—")}${m.is_admin ? " · Admin" : ""}</small></span>
       ${m.is_admin ? "" : m.status === "approved" ? `<button class="ghost" data-reject="${m.user_id}">Sperren</button>` : `<button class="ghost" data-approve="${m.user_id}">Freigeben</button>`}</div>`).join("")}</div>`;
 }
+function viewRunde() {
+  const g = curGroup(); if (!g) return "";
+  const mem = g.members || [];
+  const many = S.myGroups.length > 1;
+  const pl = S.players;
+  return `<h2>Diese Runde · ${esc(g.name)}</h2>
+    <div class="card adm">
+      <small>Mitglieder: ${mem.map(m => esc(m.name)).join(", ")}</small>
+      ${pl.length ? `<div class="small mute" style="margin-top:6px">Spielernamen einem Konto zuordnen. Dann zählt die Highscore-Liste die Person über alle Runden zusammen.</div>
+      ${pl.map(p => `<div class="mem"><span><b>${esc(p.name)}</b></span><select class="plink" data-plink="${p.id}"><option value="">— kein Konto —</option>${mem.map(m => `<option value="${m.user_id}" ${p.user_id === m.user_id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>`).join("")}` : ""}
+      ${many ? `<button class="ghost" id="pullg" style="width:100%">⤵︎ Alte Spiele aus anderen Runden hierher holen</button>` : ""}
+    </div>`;
+}
 function viewRules() {
   return `<h1>Hausregeln</h1>
     <p class="mute small">Gemeinsame Notizen. Speichert automatisch und erscheint auf beiden Handys.</p>
     <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
     <p class="small mute" id="saved"></p>
+    ${viewRunde()}
     ${viewAdmin()}
     <h2>Punktewerte</h2>
     <div class="card rules">
@@ -1145,7 +1236,7 @@ function bind() {
   const sg = $("#startg");
   if (sg) sg.onclick = async () => {
     S.target = Math.max(500, parseInt($("#tg").value) || 10000);
-    const { error } = await sb.from("games").insert({ player_names: S.sel, target: S.target });
+    const { error } = await sb.from("games").insert({ player_names: S.sel, target: S.target, group_id: S.gid });
     if (error) return toast(error.message);
     S.sel = []; refresh();
   };
@@ -1202,7 +1293,7 @@ function bind() {
   if (np) np.onclick = async () => {
     if (!confirm("Wirklich ohne Foto beenden? Ein Foto macht die Chronik schöner.")) return;
     const g = pendingPhoto(); if (!g) return;
-    const { error } = await sb.from("game_photos").upsert({ game_id: g.id, group_id: S.profile.group_id, path: null }, { onConflict: "game_id" });
+    const { error } = await sb.from("game_photos").upsert({ game_id: g.id, group_id: g.group_id, path: null }, { onConflict: "game_id" });
     if (error) return toast(error.message); refresh();
   };
   document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.scoreView = b.dataset.sv; if (S.scoreView === "photos" && !S.feed) loadFeed(true); render(); });
@@ -1219,10 +1310,43 @@ function bind() {
     if (navigator.share) { try { await navigator.share({ title: "10τSEND", text, url }); } catch (e) {} }
     else { try { await navigator.clipboard.writeText(text + " " + url); toast("Link kopiert."); } catch (e) { prompt("Link kopieren:", url); } }
   });
+  const gsw = $("#gsw"); if (gsw) gsw.onclick = openGroupSwitch;
+  document.querySelectorAll("[data-plink]").forEach(sel => sel.onchange = async () => {
+    const { error } = await sb.from("players").update({ user_id: sel.value || null }).eq("id", sel.dataset.plink);
+    if (error) { toast(/duplicate|unique/i.test(error.message) ? "Dieses Konto ist in dieser Runde schon einem anderen Namen zugeordnet." : "Fehler: " + error.message); }
+    refresh();
+  });
+  const pg = $("#pullg"); if (pg) pg.onclick = openPullGames;
+  const ngo = $("#ng_go");
+  if (ngo) ngo.onclick = async () => {
+    const name = $("#ng_name").value.trim(); if (!name) return $("#ng_name").focus();
+    ngo.disabled = true;
+    const { data, error } = await sb.rpc("admin_create_group", { p_name: name });
+    if (error) { ngo.disabled = false; return toast("Fehler: " + error.message); }
+    await adminReload();
+    openJoinQR(data);
+  };
+  document.querySelectorAll("[data-gren]").forEach(b => b.onclick = async () => {
+    const g = S.groups.find(x => x.id === b.dataset.gren); const name = prompt("Neuer Name der Runde:", g ? g.name : ""); if (!name || !name.trim()) return;
+    const { error } = await sb.rpc("admin_rename_group", { p_group: b.dataset.gren, p_name: name }); if (error) return toast("Fehler: " + error.message);
+    adminReload();
+  });
+  document.querySelectorAll("[data-grem]").forEach(b => b.onclick = async () => {
+    const [gid, uid] = b.dataset.grem.split("|"); const g = S.groups.find(x => x.id === gid); const m = g && g.members.find(x => x.user_id === uid);
+    if (!confirm(`${m ? m.name : "Diese Person"} aus „${g ? g.name : ""}“ entfernen? Die Spiele bleiben in der Runde.`)) return;
+    const { error } = await sb.rpc("admin_remove_member", { p_user: uid, p_group: gid }); if (error) return toast("Fehler: " + error.message);
+    adminReload();
+  });
+  document.querySelectorAll("[data-gadd]").forEach(sel => sel.onchange = async () => {
+    if (!sel.value) return;
+    const { error } = await sb.rpc("admin_add_member", { p_user: sel.value, p_group: sel.dataset.gadd }); if (error) return toast("Fehler: " + error.message);
+    adminReload();
+  });
+  document.querySelectorAll("[data-gqr]").forEach(b => b.onclick = () => openJoinQR(b.dataset.gqr));
   const ru = $("#rules");
   if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
     S.rules = ru.value;
-    const { error } = await sb.from("notes").upsert({ group_id: S.profile.group_id, key: "house_rules", value: ru.value }, { onConflict: "group_id,key" });
+    const { error } = await sb.from("notes").upsert({ group_id: S.gid, key: "house_rules", value: ru.value }, { onConflict: "group_id,key" });
     $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); }; }
 }
 
@@ -1256,9 +1380,86 @@ function showSuggestions(q, exclude, box, hint, pick) {
 async function ensurePlayer(name) {
   const ex = S.players.find(p => normName(p.name) === normName(name));
   if (ex) return ex.name;
-  const { error } = await sb.from("players").insert({ name });
+  const { error } = await sb.from("players").insert({ name, group_id: S.gid });
   if (error) throw error;
   return name;
+}
+
+/* ---------- Bottom-Sheet ---------- */
+function openSheet(html) {
+  const sh = $("#sheet");
+  sh.innerHTML = `<div class="box" role="dialog">${html}</div>`; sh.hidden = false;
+  sh.onclick = e => { if (e.target === sh) closeSheet(); };
+  return sh;
+}
+function closeSheet() { const sh = $("#sheet"); sh.hidden = true; sh.innerHTML = ""; }
+
+/* ---------- Runde wechseln ---------- */
+async function openGroupSwitch() {
+  await loadGroups();
+  const sh = openSheet(`<h2>Runde wechseln</h2><div class="glist">${S.myGroups.map(g => `<button class="gitem ${g.id === S.gid ? "on" : ""}" data-gpick="${g.id}">
+      <span><b>${esc(g.name)}</b><small>${(g.members || []).map(m => esc(m.name)).join(", ")}</small></span>
+      <span>${S.activeIn && S.activeIn.has(g.id) ? "🎲" : ""}${g.id === S.gid ? " ✓" : ""}</span></button>`).join("")}</div>
+    <button class="ghost" id="gclose" style="width:100%">Schließen</button>`);
+  sh.querySelectorAll("[data-gpick]").forEach(b => b.onclick = () => { closeSheet(); switchGroup(b.dataset.gpick); window.scrollTo(0, 0); });
+  $("#gclose").onclick = closeSheet;
+}
+
+/* ---------- Admin: Beitritts-QR ---------- */
+async function adminReload() { await loadGroups(); await loadAdmin(); render(); }
+let _qrLib;
+function loadQRLib() { return _qrLib || (_qrLib = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "qrcode.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })); }
+async function openJoinQR(gid) {
+  const g = (S.groups || []).find(x => x.id === gid) || (S.myGroups || []).find(x => x.id === gid) || { name: "" };
+  openSheet(`<h2>Beitreten: ${esc(g.name)}</h2><p class="small mute" style="margin:0">Lade …</p>`);
+  const [{ data: tok, error }] = await Promise.all([sb.rpc("admin_join_link", { p_group: gid }), loadQRLib().catch(() => null)]);
+  if (error) { closeSheet(); return toast("Fehler: " + error.message); }
+  const link = location.origin + location.pathname + "?beitreten=" + tok;
+  let svg = "";
+  if (window.qrcode) { const q = qrcode(0, "M"); q.addData(link); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  const sh = openSheet(`<h2>Beitreten: ${esc(g.name)}</h2>
+    <div class="qrbox">${svg || '<p style="color:#241c52;margin:0">QR konnte nicht geladen werden – nutze den Link.</p>'}</div>
+    <p class="small mute" style="margin:0;text-align:center">Mit der Handy-Kamera scannen. Gilt für <b>eine</b> Person und 7 Tage. Wer beitritt, ist sofort freigeschaltet.</p>
+    <button class="primary" id="qshare">Link teilen (WhatsApp, iMessage …)</button>
+    <div class="row"><button class="ghost grow" id="qnew">Neuer Code</button><button class="ghost grow" id="qclose">Fertig</button></div>`);
+  $("#qshare").onclick = async () => {
+    const text = `Komm in unsere 10τSEND-Runde „${g.name}“ 🎲 Einfach den Link öffnen und ein Konto anlegen (oder einloggen):`;
+    if (navigator.share) { try { await navigator.share({ title: "10τSEND", text, url: link }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(text + " " + link); toast("Link kopiert."); } catch (e) { prompt("Link kopieren:", link); } }
+  };
+  $("#qnew").onclick = () => openJoinQR(gid);
+  $("#qclose").onclick = () => { closeSheet(); adminReload(); };
+}
+
+/* ---------- Alte Spiele aus anderen Runden holen ---------- */
+async function openPullGames() {
+  const others = S.myGroups.filter(g => g.id !== S.gid);
+  openSheet(`<h2>Spiele hierher holen</h2><p class="small mute" style="margin:0">Lade …</p>`);
+  const { data, error } = await sb.from("games").select("id,group_id,player_names,winner,ended_at").in("group_id", others.map(g => g.id)).not("ended_at", "is", null).order("ended_at");
+  if (error) { closeSheet(); return toast("Fehler: " + error.message); }
+  const games = data || [];
+  const names = [...new Set(games.flatMap(g => g.player_names))].sort((a, b) => a.localeCompare(b));
+  const pick = new Set();
+  const gname = id => (others.find(g => g.id === id) || {}).name || "";
+  const draw = () => {
+    const hit = pick.size ? games.filter(g => g.player_names.every(n => pick.has(n))) : [];
+    const sh = openSheet(`<h2>Spiele hierher holen</h2>
+      <p class="small mute" style="margin:0">Wähle, wer mitgespielt hat. Es werden nur Spiele gezeigt, in denen <b>ausschließlich</b> diese Personen gespielt haben. Sie wandern dann von ihrer alten Runde nach „${esc(curGroup().name)}“.</p>
+      <div class="chips">${names.map(n => `<button class="chip ${pick.has(n) ? "on" : ""}" data-mvn="${esc(n)}">${esc(n)}</button>`).join("") || '<span class="small mute">In deinen anderen Runden gibt es keine beendeten Spiele.</span>'}</div>
+      ${pick.size ? `<div class="mvlist">${hit.map(g => `<div>${dstr(g.ended_at)} · ${g.player_names.map(esc).join(", ")} · 🏆 ${esc(g.winner || "")} <span class="mute">(${esc(gname(g.group_id))})</span></div>`).join("") || '<span class="mute">Keine passenden Spiele.</span>'}</div>` : ""}
+      <button class="primary" id="mvgo" ${hit.length ? "" : "disabled"}>${hit.length} ${hit.length === 1 ? "Spiel" : "Spiele"} hierher verschieben</button>
+      <button class="ghost" id="mvclose">Abbrechen</button>`);
+    sh.querySelectorAll("[data-mvn]").forEach(b => b.onclick = () => { const n = b.dataset.mvn; pick.has(n) ? pick.delete(n) : pick.add(n); draw(); });
+    $("#mvclose").onclick = closeSheet;
+    $("#mvgo").onclick = async () => {
+      if (!confirm(`${hit.length} ${hit.length === 1 ? "Spiel" : "Spiele"} nach „${curGroup().name}“ verschieben? In der alten Runde ${hit.length === 1 ? "taucht es" : "tauchen sie"} dann nicht mehr auf.`)) return;
+      $("#mvgo").disabled = true;
+      const { data: n, error: e2 } = await sb.rpc("move_games", { p_ids: hit.map(g => g.id), p_to: S.gid });
+      if (e2) { $("#mvgo").disabled = false; return toast("Fehler: " + e2.message); }
+      closeSheet(); toast(`${n} ${n === 1 ? "Spiel" : "Spiele"} verschoben.`); refresh();
+    };
+  };
+  draw();
 }
 
 /* ---------- Spieler während des Spiels hinzufügen ---------- */
@@ -1339,7 +1540,7 @@ async function addRound(points) {
     const g = activeGame(), st = gs(g);
     S.flash = "";
     if (points === 0 && nextIsPenalty(st, st.next)) { points = -500; S.flash = st.next + ": 3× Null in Folge, −500 Punkte."; }
-    const { error } = await sb.from("rounds").insert({ game_id: g.id, player: st.next, points });
+    const { error } = await sb.from("rounds").insert({ game_id: g.id, player: st.next, points, group_id: g.group_id });
     if (error) return toast(error.message);
     await refresh();
     const g2 = activeGame();
@@ -1360,7 +1561,7 @@ async function reopen() {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- Update-Hinweis: version.json wird bei jedem Deploy hochgezählt ---------- */
-const APP_VERSION = "2026-12-29.1";
+const APP_VERSION = "2026-12-29.2";
 let _vt = 0;
 async function checkVersion() {
   if (Date.now() - _vt < 30000) return; _vt = Date.now();
