@@ -249,6 +249,16 @@ html[data-theme] .plink{background:var(--deep);border-color:var(--line2);color:v
 .qrbox{background:#fff;border-radius:20px;padding:14px;margin:0 auto;width:min(260px,70vw)}
 .qrbox svg{display:block;width:100%;height:auto}
 .mvlist{max-height:34vh;overflow:auto;display:grid;gap:4px;font-size:13px}
+.infobtn{margin-left:auto;width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 17px Georgia,"Times New Roman",serif;font-style:italic;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+html[data-theme] .infobtn{background:var(--card2);color:var(--ink);border:1.5px solid var(--line2);border-radius:50%}
+#sheet .box.tall{max-height:88vh;overflow:hidden;display:flex;flex-direction:column}
+.rscroll{overflow:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.rscroll textarea{min-height:160px}
+.chip .ord{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--accent-ink);color:var(--accent);font-size:11px;margin-right:6px}
+.ghostchip{opacity:.75;border-style:dashed !important}
+.agsw{margin:0 0 6px}.agsw .chip{font-size:13px;padding:7px 12px}
+.mem.wrap{flex-wrap:wrap}.mem.wrap>span:first-child{flex:1 1 100%}
+.guestrow{gap:6px;flex:1 1 100%}.guestrow .plink{max-width:none;flex:1}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
@@ -281,8 +291,8 @@ html[data-theme] .mrow.win .mb i{opacity:1}
 html[data-theme] nav{background:var(--card);border-top:1px solid var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-theme] nav button{background:transparent;color:var(--mute);border-radius:16px}
 html[data-theme] nav button.on{background:var(--accent);color:var(--accent-ink)}
-html[data-theme="lila"] nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:0;border-radius:26px;padding:6px;box-shadow:0 10px 28px rgba(40,20,120,.3)}
-html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+html[data-theme] nav{left:0;right:0;bottom:0;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(30,20,80,.12)}
+html[data-theme] body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -295,7 +305,7 @@ html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bot
   <button data-tab="stats"><span>📊</span>Statistik</button>
   <button data-tab="score"><span>🏆</span>Highscore</button>
   <button data-tab="history"><span>🗂️</span>Verlauf</button>
-  <button data-tab="rules"><span>📜</span>Regeln</button>
+  <button data-tab="rules"><span>👤</span>Konto</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -327,19 +337,14 @@ function logoSvg(size) {
   const id = "lg" + (_lg++);
   return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="10τSEND"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2468"/><stop offset="1" stop-color="#14102c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#${id})"/><g transform="translate(58.2 193.6) scale(0.78)"><clipPath id="CX${id}"><rect x="-2" y="0" width="144" height="160"/></clipPath><g clip-path="url(#CX${id})" fill="none" stroke="#f6f2ff" stroke-width="36"><path d="M-14 -17 L154 177 M154 -17 L-14 177"/></g></g><g transform="translate(201.4 193.6) scale(0.78)"><g fill="none" stroke="#ff9ec7" stroke-width="34" stroke-linejoin="miter"><path d="M0 17 H140 M70 17 V98 A45 45 0 0 0 115 143 H128"/></g></g><g transform="translate(344.6 193.6) scale(0.78)"><g fill="#80d6ff"><path d="M0 66 L132 0 L62 92 Z"/><path d="M140 12 L92 160 L72 104 Z"/></g></g></svg>`;
 }
-const brandBar = () => {
-  const g = typeof curGroup === "function" ? curGroup() : null;
-  const many = S.myGroups && S.myGroups.length > 1;
-  const busyElsewhere = many && S.activeIn && S.myGroups.some(x => x.id !== S.gid && S.activeIn.has(x.id));
-  return `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b>${g ? `<button class="gsw ${many ? "" : "one"}" id="gsw" ${many ? "" : "disabled"}>${esc(g.name)}${many ? ` <span class="car">▾</span>${busyElsewhere ? '<i class="gdot"></i>' : ""}` : ""}</button>` : ""}</div>`;
-};
+const brandBar = () => `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b><button class="infobtn" id="info" aria-label="Regeln">i</button></div>`;
 
 /* ---------- Daten ---------- */
 /* Supabase liefert pro Abfrage max. 1000 Zeilen -> seitenweise holen */
 async function fetchAllRounds() {
   let all = [], from = 0; const step = 1000;
   for (;;) {
-    const { data, error } = await sb.from("rounds").select("*").eq("group_id", S.gid)
+    const { data, error } = await sb.from("rounds").select("*")
       .order("created_at").order("id").range(from, from + step - 1);
     if (error) return { data: null, error };
     all = all.concat(data);
@@ -348,37 +353,15 @@ async function fetchAllRounds() {
   }
   return { data: all, error: null };
 }
-/* ---------- Runden (mehrere pro Konto) ---------- */
-const GID_KEY = "10ts_gid";
-async function loadGroups() {
-  const { data, error } = await sb.rpc("my_groups_info");
-  if (error) { toast("Fehler: " + error.message); return; }
-  S.myGroups = data || [];
-  let saved = null; try { saved = localStorage.getItem(GID_KEY); } catch (e) {}
-  const ids = S.myGroups.map(g => g.id);
-  S.gid = ids.includes(S.gid) ? S.gid : ids.includes(saved) ? saved : ids.includes(S.profile.group_id) ? S.profile.group_id : ids[0] || null;
-}
-const curGroup = () => (S.myGroups || []).find(g => g.id === S.gid);
-function switchGroup(id) {
-  if (id === S.gid) return;
-  S.gid = id; try { localStorage.setItem(GID_KEY, id); } catch (e) {}
-  S.sel = []; S.openGame = null; S.endShow = null; S._watchGame = null; S._autoFin = null; S.cmp = null; S.flash = "";
-  S.players = []; S.games = []; S.rounds = []; S.rules = "";
-  refresh();
-}
+const myName = () => { const p = S.players.find(x => x.user_id && S.user && x.user_id === S.user.id); return p ? p.name : null; };
 async function refresh() {
-  if (!S.gid) { $("#app").innerHTML = brandBar() + `<h1>Keine Runde</h1><div class="empty">Du bist noch in keiner Runde. Lass dir von Alex einen Beitrittslink schicken.</div>`; return; }
-  const gid = S.gid;
-  const [p, g, r, n, ph, act] = await Promise.all([
-    sb.from("players").select("*").eq("group_id", gid).order("created_at"),
-    sb.from("games").select("*").eq("group_id", gid).order("created_at"),
+  const [p, g, r, n, ph] = await Promise.all([
+    sb.from("players").select("*").order("created_at"),
+    sb.from("games").select("*").order("created_at"),
     fetchAllRounds(),
-    sb.from("notes").select("*").eq("group_id", gid).eq("key", "house_rules"),
-    sb.from("game_photos").select("game_id").eq("group_id", gid),
-    sb.from("games").select("group_id").is("ended_at", null)
+    sb.from("app_notes").select("*").eq("key", "house_rules"),
+    sb.from("game_photos").select("game_id")
   ]);
-  if (gid !== S.gid) return;   // inzwischen gewechselt
-  S.activeIn = new Set((act.data || []).map(x => x.group_id));
   const err = p.error || g.error || r.error || n.error;
   S.photoIds = new Set((ph.data || []).map(x => x.game_id));
   S.photosOk = !ph.error;
@@ -434,7 +417,7 @@ function showLogin(msg) {
   $("#app").innerHTML = `
     <form class="login" id="lf">
       <div class="loginlogo">${logoSvg(104)}<div class="wm">10<span>τ</span>SEND</div></div>
-      ${S.join ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.join.valid ? "Einladung in die Runde „" + esc(S.join.name) + "“" : "Dieser Beitrittslink ist abgelaufen oder wurde schon benutzt."}</b><p class="small mute" style="margin:4px 0 0">${S.join.valid ? "Leg ein Konto an oder log dich ein, dann bist du sofort dabei." : "Frag nach einem neuen Link."}</p></div>` : ""}
+      ${S.join ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.join.valid ? "Du bist eingeladen!" : "Dieser Einladungslink ist abgelaufen oder wurde schon benutzt."}</b><p class="small mute" style="margin:4px 0 0">${S.join.valid ? "Leg ein Konto an oder log dich ein, dann bist du sofort dabei." : "Frag Alex nach einem neuen Link."}</p></div>` : ""}
       ${S.invite ? `<div class="card" style="text-align:center"><div style="font-size:34px">🎲</div><b>${S.invite.used ? "Einladung schon angenommen" : "Du bist eingeladen!"}</b><p class="small mute" style="margin:4px 0 0">${S.invite.used ? "Einfach mit deiner E-Mail einloggen." : "Leg dein Konto mit dieser Adresse an, dann bist du sofort dabei."}</p></div>` : ""}
       ${signupMode ? '<input id="dn" type="text" placeholder="Dein Name (so sehen dich andere)" maxlength="24" autocomplete="nickname" required>' : ""}
       <input id="em" type="email" placeholder="E-Mail" autocomplete="username" required>
@@ -453,7 +436,7 @@ function showLogin(msg) {
       if (S.join && S.join.valid) meta.join_token = S.join.token;
       const { data, error } = await sb.auth.signUp({ ...creds, options: { data: meta } });
       if (error) return ($("#le").textContent = "Fehler: " + error.message);
-      if (meta.join_token) { try { localStorage.removeItem(JOIN_KEY); localStorage.removeItem(GID_KEY); } catch (e) {} }
+      if (meta.join_token) { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} }
       if (data.session) location.href = location.pathname;
       else $("#le").textContent = "Fast fertig: Bitte bestätige den Link in der E-Mail und logge dich dann ein.";
     } else {
@@ -492,17 +475,17 @@ function showWaiting(pr) {
 function showJoin() {
   $("#nav").hidden = true;
   $("#app").innerHTML = `<div class="login"><div class="loginlogo">${logoSvg(88)}<div class="wm">10<span>τ</span>SEND</div></div>
-    <div class="card" style="text-align:center"><div style="font-size:40px">🎲</div><p class="small mute" style="margin:6px 0 4px">Einladung in die Runde</p>
-      <h2 style="margin:0;text-transform:none;letter-spacing:0;font-size:24px;color:var(--ink)">${esc(S.join.name)}</h2></div>
+    <div class="card" style="text-align:center"><div style="font-size:40px">🎲</div>
+      <h2 style="margin:6px 0 0;text-transform:none;letter-spacing:0;font-size:22px;color:var(--ink)">Du bist eingeladen!</h2>
+      <p class="small mute" style="margin:6px 0 0">Mit einem Tipp ist dein Konto freigeschaltet.</p></div>
     <p class="err" id="jerr"></p>
-    <button class="primary" id="jyes">Beitreten</button><button class="ghost" id="jno">Nicht jetzt</button></div>`;
+    <button class="primary" id="jyes">Einladung annehmen</button><button class="ghost" id="jno">Nicht jetzt</button></div>`;
   const done = () => { try { localStorage.removeItem(JOIN_KEY); } catch (e) {} S.join = null; };
   $("#jyes").onclick = async () => {
     $("#jyes").disabled = true;
     const { data, error } = await sb.rpc("join_group", { p_token: S.join.token });
     if (error) { $("#jyes").disabled = false; $("#jerr").textContent = error.message; return; }
-    done(); try { localStorage.setItem(GID_KEY, data); } catch (e) {}
-    location.href = location.pathname;
+    done(); location.href = location.pathname;
   };
   $("#jno").onclick = () => { done(); gate(); };
 }
@@ -526,18 +509,18 @@ async function showApproval(tok) {
   $("#yes").onclick = () => decide(true); $("#no").onclick = () => decide(false);
 }
 let started = false;
-async function start() { if (started) return; started = true; $("#nav").hidden = false; await loadGroups(); subscribe(); refresh(); }
+function start() { if (started) return; started = true; $("#nav").hidden = false; subscribe(); refresh(); }
 
 /* ---------- Navigation ---------- */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   S.tab = b.dataset.tab; S.openGame = null; render(); window.scrollTo(0, 0);
-  if (S.tab === "score") { loadScores(); if (S.scoreView === "photos") loadFeed(true); } if (S.tab === "rules") loadAdmin();
+  if (S.tab === "score") { loadScores(); if (S.scoreView === "photos") loadFeed(true); } if (S.tab === "rules") loadAccount();
 });
 
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   const el = $("#app");
-  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewRules();
+  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewAccount();
   el.innerHTML = brandBar() + body;
   bind();
   // Konfetti, sobald das gerade gespielte Spiel endet (auch auf dem zweiten Handy per Live-Sync)
@@ -588,7 +571,8 @@ function runBars(root, animate) {
 }
 
 /* ---------- Spiel-Hilfen ---------- */
-const activeGame = () => S.games.filter(g => !g.ended_at).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+const activeGames = () => S.games.filter(g => !g.ended_at).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+const activeGame = () => { const a = activeGames(); return a.find(g => g.id === S.activeId) || a[0]; };
 const lastFinished = () => S.games.filter(g => g.ended_at).sort((a, b) => new Date(b.ended_at) - new Date(a.ended_at))[0];
 const gs = g => gameState(g, S.rounds);
 const ptsCell = c => c ? `<td class="${c.pts <= 0 ? "z" : ""}">${c.pts === 0 ? "0" : c.pts < 0 ? "<b style='color:var(--accent)'>−" + fmt(-c.pts) + "</b>" : "+" + fmt(c.pts)} <span class="mute">· ${fmt(c.total)}</span></td>` : "<td></td>";
@@ -601,7 +585,7 @@ function viewGame() {
   const pg = pendingPhoto();
   if (pg) return viewEnd(pg, true);
   const g = activeGame();
-  if (g) return viewActive(g);
+  if (g && !S.newMode) return viewActive(g);
   const eg = S.endShow && S.games.find(x => x.id === S.endShow && x.ended_at);
   return eg ? viewEnd(eg, false) : viewNew();
 }
@@ -649,20 +633,35 @@ async function shrinkPhoto(file) {
 }
 async function uploadPhoto(game, file) {
   const blob = await shrinkPhoto(file);
-  const path = `${game.group_id}/${game.id}.jpg`;
+  const path = `${S.user.id}/${game.id}.jpg`;
   const up = await sb.storage.from("game-photos").upload(path, blob, { contentType: "image/jpeg", upsert: true });
   if (up.error) throw up.error;
-  const ins = await sb.from("game_photos").upsert({ game_id: game.id, group_id: game.group_id, path }, { onConflict: "game_id" });
+  const ins = await sb.from("game_photos").upsert({ game_id: game.id, path }, { onConflict: "game_id" });
   if (ins.error) throw ins.error;
+}
+function playerOrder() {
+  const me = myName(), def = (S.profile && S.profile.default_partners) || [];
+  const recent = {}; S.games.forEach(g => g.player_names.forEach(n => { const t = new Date(g.created_at).getTime(); if (!recent[n] || recent[n] < t) recent[n] = t; }));
+  return S.players.map(p => p.name).sort((a, b) =>
+    (b === me) - (a === me) || (def.includes(b) - def.includes(a)) || ((recent[b] || 0) - (recent[a] || 0)) || a.localeCompare(b));
 }
 function viewNew() {
   const lf = lastFinished();
+  if (!S._selInit) {
+    S._selInit = true;
+    const me = myName(), def = ((S.profile && S.profile.default_partners) || []).filter(n => S.players.some(p => p.name === n));
+    if (!S.sel.length) S.sel = [me, ...def].filter(Boolean);
+  }
+  const order = playerOrder(), showAll = S.showAllPlayers || order.length <= 12;
+  const shown = showAll ? order : order.filter((n, i) => i < 10 || S.sel.includes(n));
   return `
+    ${activeGame() ? `<button class="ghost" id="backgame" style="padding:4px 0">‹ Zurück zum laufenden Spiel</button>` : ""}
     <h1>Neues Spiel</h1>
     <div class="card">
       <h2 style="margin-top:0">Wer spielt mit?</h2>
       <div class="chips">
-        ${S.players.map(p => `<button class="chip ${S.sel.includes(p.name) ? "on" : ""}" data-sel="${esc(p.name)}">${esc(p.name)}</button>`).join("")}
+        ${shown.map(n => `<button class="chip ${S.sel.includes(n) ? "on" : ""}" data-sel="${esc(n)}">${S.sel.includes(n) ? `<span class="ord">${S.sel.indexOf(n) + 1}</span>` : ""}${esc(n)}</button>`).join("")}
+        ${showAll ? "" : `<button class="chip ghostchip" id="allpl">+ ${order.length - shown.length} weitere</button>`}
       </div>
       <div class="row" style="margin-top:12px">
         <input id="np" class="grow" placeholder="Neuer Spieler (auch Gast)" maxlength="20">
@@ -689,7 +688,8 @@ function viewActive(g) {
       return ptsCell(st.cols[p][i]);
     }).join("")}</tr>`);
   }
-  return `
+  const ag = activeGames();
+  return `${ag.length > 1 ? `<div class="chips agsw">${ag.map(x => `<button class="chip ${x.id === g.id ? "on" : ""}" data-agame="${x.id}">${x.player_names.map(esc).join(" · ")}</button>`).join("")}</div>` : ""}
     <div class="row"><h1 class="grow">Ziel ${fmt(g.target)}</h1>${st.trigger ? "" : `<button class="iconbtn" id="addlate" aria-label="Spieler hinzufügen" title="Spieler hinzufügen">${ICON_ADD}</button>`}<button class="ghost" id="abort">Abbrechen</button></div>
     ${S.flash ? `<div class="card" style="border:2px solid var(--accent)"><b>${esc(S.flash)}</b></div>` : ""}
     ${st.trigger ? `<div class="card" style="border:2px solid var(--accent)"><b>🏁 ${esc(st.trigger)} hat ${fmt(g.target)} erreicht.</b><br>
@@ -716,7 +716,8 @@ function viewActive(g) {
       <button class="ghost" id="undo" ${st.rs.length ? "" : "disabled"}>↩ Letzte Runde löschen</button>
     </div>
     ${maxR ? `<h2>Verlauf</h2><div class="card"><table>
-      <tr><th>#</th>${g.player_names.map(p => `<th>${esc(p)}</th>`).join("")}</tr>${rows.join("")}</table></div>` : ""}`;
+      <tr><th>#</th>${g.player_names.map(p => `<th>${esc(p)}</th>`).join("")}</tr>${rows.join("")}</table></div>` : ""}
+    <button class="ghost" id="newother" style="width:100%;margin-top:4px">＋ Weiteres Spiel starten</button>`;
 }
 
 /* ---------- Verlaufs-Diagramm ---------- */
@@ -742,11 +743,13 @@ function statNamesAll() {
 }
 function statSel() {
   const all = statNamesAll();
-  if (!S.cmp) { try { S.cmp = JSON.parse(localStorage.getItem(CMP_KEY + ":" + S.gid) || "null"); } catch (e) { S.cmp = null; } }
+  if (!S.cmp) { try { S.cmp = JSON.parse(localStorage.getItem(CMP_KEY) || "null"); } catch (e) { S.cmp = null; } }
   const sel = Array.isArray(S.cmp) ? S.cmp.filter(n => all.includes(n)) : [];
-  return sel.length ? sel : all;
+  if (sel.length) return sel;
+  const def = [myName(), ...((S.profile && S.profile.default_partners) || [])].filter(n => n && all.includes(n));
+  return def.length >= 2 ? def : all;
 }
-function setStatSel(sel) { S.cmp = sel; try { localStorage.setItem(CMP_KEY + ":" + S.gid, JSON.stringify(sel)); } catch (e) {} }
+function setStatSel(sel) { S.cmp = sel; try { localStorage.setItem(CMP_KEY, JSON.stringify(sel)); } catch (e) {} }
 function statData() {
   const sel = new Set(statSel());
   const games = S.games.filter(g => g.player_names.every(n => sel.has(n)));
@@ -754,11 +757,11 @@ function statData() {
   return { games, rounds: S.rounds.filter(r => ids.has(r.game_id)) };
 }
 function cmpBar() {
-  const all = statNamesAll(); if (all.length < 3) return "";
+  const all = statNamesAll(); if (all.length < 2) return "";
   const sel = statSel(), shown = statData().games.filter(g => g.ended_at).length, tot = S.games.filter(g => g.ended_at).length;
   return `<div class="card cmpbar"><div class="small mute">Vergleichen</div>
     <div class="chips">${all.map(n => `<button class="chip ${sel.includes(n) ? "on" : ""}" data-cmp="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-    <div class="small mute">${shown} von ${tot} Spielen · Spiele mit anderen Mitspielern sind ausgeblendet.</div></div>`;
+    <div class="small mute">${shown} von ${tot} Spielen · nur Spiele, in denen ausschließlich die Ausgewählten mitgespielt haben. Standard-Mitspieler stellst du unter Konto ein.</div></div>`;
 }
 function tsModel() {
   const D0 = statData();
@@ -1067,7 +1070,7 @@ function viewFeed() {
     const d = fdate(r.created_at), head = d !== last ? `<h2>${d}</h2>` : ""; last = d;
     return head + `<div class="card ph ${r.mine ? "me" : ""}">
       ${r.url ? `<button class="phimg" data-big="${esc(r.url)}"><img src="${esc(r.url)}" loading="lazy" alt="Spielfoto"></button>` : ""}
-      <div class="phc"><b>${esc(r.winner || "")} gewinnt</b><small>${r.player_names.map(esc).join(" · ")} · ${esc(r.runde)} · ${new Date(r.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></div></div>`;
+      <div class="phc"><b>${esc(r.winner || "")} gewinnt</b><small>${r.player_names.map(esc).join(" · ")} · ${new Date(r.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}</small></div></div>`;
   }).join("");
   return items + (S.feedEnd ? "" : `<button class="chip" id="morephotos" style="width:100%;margin-top:6px">Ältere laden</button>`);
 }
@@ -1097,93 +1100,57 @@ function viewScoreRank() {
   };
   if (!rows.length) return `<h1>Highscore</h1>${scoreTabs()}<p class="empty">Noch keine beendeten Spiele. Sobald gespielt wurde, erscheinen hier die Besten.</p>`;
   return `<h1>Highscore</h1>${scoreTabs()}
-    <p class="mute small">Alle Spieler der App im Vergleich. Du siehst nur Zahlen, keine Spiele anderer. Eure Runde ist hervorgehoben.</p>
+    <p class="mute small">Alle Spieler der App im Vergleich. Du siehst nur Zahlen, keine Spiele anderer. Du bist hervorgehoben.</p>
     ${board("Meiste Spiele", "Insgesamt gespielte Spiele", "games_played", "")}
     ${board("Höchster Siegerscore", "Meiste Punkte, mit denen ein Spiel gewonnen wurde", "best_win", "")}
     ${board("Bester Wurf", "Höchste Punktzahl in einer einzigen Runde", "best_round", "")}`;
 }
 
-/* ---------- Freigaben (nur Admin) ---------- */
-/* ---------- Einladungen ---------- */
-const APP_URL = location.origin + location.pathname;
-function inviteLink(token) { return APP_URL + "?einladung=" + token; }
-function inviteMailto(email, name, token) {
-  const who = (S.profile && S.profile.display_name) || "Alex";
-  const body = `Hallo${name ? " " + name : ""},\n\nich lade dich zu 10τSEND ein, unserer App für das Würfelspiel 10.000 🎲\n\n1. Diesen Link öffnen: ${inviteLink(token)}\n2. Mit dieser E-Mail-Adresse (${email}) ein Konto erstellen. Du bist dann sofort freigeschaltet.\n3. Auf dem iPhone in Safari auf Teilen tippen und „Zum Home-Bildschirm“ wählen.\n\nBis bald beim Würfeln!\n${who}`;
-  return "mailto:" + email.replace(/[^A-Za-z0-9.!#$%&'*+/=?^_`{|}~@-]/g, "") + "?subject=" + encodeURIComponent(who + " lädt dich zu 10τSEND ein 🎲") + "&body=" + encodeURIComponent(body);
-}
-async function sendInvite() {
-  const em = $("#inv_em").value.trim(), nm = $("#inv_nm").value.trim(), grp = $("#inv_grp").value || null;
-  const res = $("#inv_res"), btn = $("#inv_go");
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { res.innerHTML = '<p class="err" style="margin:0">Bitte eine gültige E-Mail-Adresse eingeben.</p>'; return; }
-  btn.disabled = true; btn.textContent = "Sende …"; res.innerHTML = "";
-  const { data, error } = await sb.rpc("admin_invite", { p_email: em, p_name: nm || null, p_group: grp });
-  if (error) { btn.disabled = false; btn.textContent = "✉️ Einladung senden"; res.innerHTML = `<p class="err" style="margin:0">${esc(error.message)}</p>`; return; }
-  const row = data && data[0];
-  let st = "none";
-  if (row && row.request_id) for (let i = 0; i < 14; i++) {
-    await new Promise(r => setTimeout(r, 600));
-    const r = await sb.rpc("admin_invite_status", { p_req: row.request_id });
-    st = r.error ? "failed: " + r.error.message : r.data;
-    if (st !== "pending") break;
-  }
-  const mail = inviteMailto(em, nm, row.token), link = inviteLink(row.token);
-  S.invRes = st === "sent"
-    ? `<p style="margin:0">✅ Einladung an <b>${esc(em)}</b> verschickt.</p>`
-    : `<p style="margin:0 0 8px">Einladung für <b>${esc(em)}</b> ist gespeichert. Der automatische Versand ging nicht, weil Resend ohne eigene Domain nur an dich selbst schicken darf. Schick sie einfach über deine Mail-App:</p>
-       <a class="primary invbtn" href="${mail}">📨 In Mail-App öffnen</a>
-       <button class="ghost" data-share="${esc(link)}" style="width:100%">Link teilen (WhatsApp, iMessage …)</button>`;
-  await loadAdmin(); render();
-}
-async function loadAdmin() {
-  if (!S.profile || !S.profile.is_admin) return;
-  const [m, g] = await Promise.all([sb.rpc("admin_members"), sb.rpc("admin_groups_full")]);
-  S.members = m.error ? [] : m.data; S.groups = g.error ? [] : g.data;
+/* ---------- Konto: Mitspieler, Standard, Admin ---------- */
+async function loadAccount() {
+  const calls = [sb.rpc("players_overview")];
+  if (S.profile && S.profile.is_admin) calls.push(sb.rpc("admin_members"));
+  const [po, m] = await Promise.all(calls);
+  S.overview = po.error ? [] : po.data;
+  if (m) S.members = m.error ? [] : m.data;
   if (S.tab === "rules" && !isTyping()) render();
 }
-function viewAdmin() {
-  if (!S.profile || !S.profile.is_admin || !S.members) return "";
-  const pend = S.members.filter(m => m.status === "pending");
-  const rest = S.members.filter(m => m.status !== "pending");
-  const opts = ids => S.groups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join("");
-  const approved = S.members.filter(m => m.status === "approved");
-  const runden = `<h2>Runden</h2>
-    ${S.groups.map(g => { const mem = g.members || []; const others = approved.filter(a => !mem.some(x => x.user_id === a.user_id));
-      return `<div class="card adm"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(g.name)}${g.id === S.gid ? ' <span class="pill">offen</span>' : ""}</b><button class="ghost" data-gren="${g.id}" style="padding:6px">✏️</button></div>
-      <small>${g.games} ${g.games === 1 ? "Spiel" : "Spiele"}</small>
-      <div class="chips">${mem.map(x => `<span class="mchip">${esc(x.name)}${x.user_id !== S.user.id ? `<button data-grem="${g.id}|${x.user_id}" aria-label="entfernen">✕</button>` : ""}</span>`).join("")}</div>
-      ${others.length ? `<select data-gadd="${g.id}"><option value="">+ Vorhandenes Konto hinzufügen …</option>${others.map(a => `<option value="${a.user_id}">${esc(a.display_name || a.email)}</option>`).join("")}</select>` : ""}
-      <button class="primary" data-gqr="${g.id}">📲 Beitreten-QR / Link</button></div>`; }).join("")}
-    <div class="card adm"><input id="ng_name" placeholder="Name der neuen Runde, z. B. Alex & Marcel" maxlength="40"><button class="primary" id="ng_go">+ Neue Runde anlegen</button></div>`;
-  return runden + `<h2>Freigaben ${pend.length ? `<span class="pill">${pend.length} neu</span>` : ""}</h2>
-    ${pend.map(m => `<div class="card adm"><b>${esc(m.display_name || "")}</b><small>${esc(m.email)}</small>
-      <select data-grp="${m.user_id}"><option value="">Eigene neue Runde</option>${opts()}</select>
-      <div class="row"><button class="primary" data-approve="${m.user_id}">Freigeben</button><button class="ghost" data-reject="${m.user_id}">Ablehnen</button></div></div>`).join("") || '<p class="small mute">Keine offenen Anfragen.</p>'}
-    <div class="card adm">${rest.map(m => `<div class="mem"><span><b>${esc(m.display_name || "")}</b><small>${esc(m.email)} · ${esc(m.group_name || "—")}${m.is_admin ? " · Admin" : ""}</small></span>
-      ${m.is_admin ? "" : m.status === "approved" ? `<button class="ghost" data-reject="${m.user_id}">Sperren</button>` : `<button class="ghost" data-approve="${m.user_id}">Freigeben</button>`}</div>`).join("")}</div>`;
+function viewAccount() {
+  const me = myName(), def = (S.profile && S.profile.default_partners) || [];
+  const others = playerOrder().filter(n => n !== me);
+  const ov = S.overview || [];
+  const admin = S.profile && S.profile.is_admin;
+  const accounts = (S.members || []).filter(m => m.status === "approved");
+  const pend = (S.members || []).filter(m => m.status === "pending");
+  return `<h1>Konto</h1>
+    <div class="card adm"><small>Du spielst als</small><b style="font-size:20px">${esc(me || (S.profile && S.profile.display_name) || "")}</b><small>${esc(S.user && S.user.email || "")}</small></div>
+
+    <h2>Standard-Mitspieler</h2>
+    <div class="card adm"><small>Mit wem spielst du meistens? Diese Personen sind beim neuen Spiel vorausgewählt und die Statistik vergleicht standardmäßig mit ihnen.</small>
+      <div class="chips">${others.map(n => `<button class="chip ${def.includes(n) ? "on" : ""}" data-defp="${esc(n)}">${esc(n)}</button>`).join("") || '<span class="small mute">Noch keine anderen Mitspieler.</span>'}</div></div>
+
+    <h2>Mitspieler</h2>
+    <div class="card adm">${ov.map(p => `<div class="mem ${admin && !p.linked ? "wrap" : ""}"><span><b>${esc(p.name)}${p.me ? " (du)" : ""}</b><small>${p.linked ? "Konto" : "Gast"}${admin && p.account ? " · " + esc(p.account) : ""} · ${p.games} ${p.games === 1 ? "Spiel" : "Spiele"}</small></span>
+      ${admin && !p.linked ? `<span class="row guestrow"><select class="plink" data-assign="${p.id}"><option value="">Konto zuordnen …</option>${accounts.map(a => `<option value="${a.user_id}">${esc(a.display_name || a.email)}</option>`).join("")}</select>${p.games ? "" : `<button class="ghost" data-delp="${p.id}" style="padding:6px">✕</button>`}</span>` : ""}</div>`).join("") || '<p class="small mute" style="margin:0">Lade …</p>'}</div>
+
+    ${admin ? `<h2>Neue Leute ${pend.length ? `<span class="pill">${pend.length} wartet</span>` : ""}</h2>
+    <div class="card adm"><small>Nur du siehst das. Wer über den Code oder Link kommt, ist sofort freigeschaltet.</small>
+      <button class="primary" id="newqr">📲 QR-Code / Link für neues Konto</button></div>
+    ${pend.map(m => `<div class="card adm"><b>${esc(m.display_name || "")}</b><small>${esc(m.email)} · möchte mitspielen</small>
+      <div class="row"><button class="primary" data-approve="${m.user_id}">Freigeben</button><button class="ghost" data-reject="${m.user_id}">Ablehnen</button></div></div>`).join("")}
+    <h2>Konten</h2>
+    <div class="card adm">${(S.members || []).filter(m => m.status !== "pending").map(m => `<div class="mem"><span><b>${esc(m.display_name || "")}</b><small>${esc(m.email)}${m.is_admin ? " · Admin" : m.status === "rejected" ? " · gesperrt" : ""}</small></span>
+      ${m.is_admin ? "" : m.status === "approved" ? `<button class="ghost" data-reject="${m.user_id}">Sperren</button>` : `<button class="ghost" data-approve="${m.user_id}">Freigeben</button>`}</div>`).join("")}</div>` : ""}
+
+    <h2>Look der App</h2>
+    <div class="card"><div class="chips">
+      <button class="chip ${document.documentElement.dataset.theme !== "night" ? "on" : ""}" data-theme-pick="lila">Lila Kontrast</button>
+      <button class="chip ${document.documentElement.dataset.theme === "night" ? "on" : ""}" data-theme-pick="night">Nacht Pastell</button>
+    </div><p class="small mute" style="margin:10px 0 0">Gilt nur für dieses Handy.</p></div>
+    <button class="ghost" id="signout" style="width:100%;margin-top:8px">Abmelden</button>`;
 }
-function viewRunde() {
-  const g = curGroup(); if (!g) return "";
-  const mem = g.members || [];
-  const many = S.myGroups.length > 1;
-  const pl = S.players;
-  return `<h2>Diese Runde · ${esc(g.name)}</h2>
-    <div class="card adm">
-      <small>Mitglieder: ${mem.map(m => esc(m.name)).join(", ")}</small>
-      ${pl.length ? `<div class="small mute" style="margin-top:6px">Spielernamen einem Konto zuordnen. Dann zählt die Highscore-Liste die Person über alle Runden zusammen.</div>
-      ${pl.map(p => `<div class="mem"><span><b>${esc(p.name)}</b></span><select class="plink" data-plink="${p.id}"><option value="">— kein Konto —</option>${mem.map(m => `<option value="${m.user_id}" ${p.user_id === m.user_id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></div>`).join("")}` : ""}
-      ${many ? `<button class="ghost" id="pullg" style="width:100%">⤵︎ Alte Spiele aus anderen Runden hierher holen</button>` : ""}
-    </div>`;
-}
-function viewRules() {
-  return `<h1>Hausregeln</h1>
-    <p class="mute small">Gemeinsame Notizen. Speichert automatisch und erscheint auf beiden Handys.</p>
-    <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
-    <p class="small mute" id="saved"></p>
-    ${viewRunde()}
-    ${viewAdmin()}
-    <h2>Punktewerte</h2>
-    <div class="card rules">
+function rulesHtml() {
+  return `<div class="card rules">
       <div class="rg">Einzelne Würfel</div>
       <div class="rr"><span>Eine <b>1</b></span><em>100</em></div>
       <div class="rr"><span>Eine <b>5</b></span><em>50</em></div>
@@ -1204,14 +1171,23 @@ function viewRules() {
         <li><b>Aufschreiben</b> und die Runde beenden darf man erst ab <b>300 Punkten</b>.</li>
         <li><b>Strafe:</b> ab 3× Null hintereinander gibt es −500 Punkte. Punktet man nach zwei Nullen wieder, beginnt der Null-Zähler von vorn. Die App rechnet das automatisch.</li>
       </ul>
-    </div>
-    <h2>Look der App</h2>
-    <div class="card"><div class="chips">
-      <button class="chip ${document.documentElement.dataset.theme !== "night" ? "on" : ""}" data-theme-pick="lila">Lila Kontrast</button>
-      <button class="chip ${document.documentElement.dataset.theme === "night" ? "on" : ""}" data-theme-pick="night">Nacht Pastell</button>
-    </div><p class="small mute" style="margin:10px 0 0">Gilt nur für dieses Handy – ihr könnt also verschiedene Looks haben.</p></div>`;
+    </div>`;
 }
-
+function openRules() {
+  const sh = openSheet(`<div class="row" style="justify-content:space-between"><h2>Regeln</h2><button class="ghost" id="rclose" style="padding:6px 10px">Schließen</button></div>
+    <div class="rscroll">${rulesHtml()}
+      <h2 style="margin-top:16px">Hausregeln</h2>
+      <p class="small mute" style="margin:0 0 6px">Gemeinsame Notizen für alle. Speichert automatisch.</p>
+      <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
+      <p class="small mute" id="saved"></p></div>`);
+  sh.querySelector(".box").classList.add("tall");
+  $("#rclose").onclick = closeSheet;
+  const ru = $("#rules"); let t;
+  ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
+    S.rules = ru.value;
+    const { error } = await sb.from("app_notes").upsert({ key: "house_rules", value: ru.value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); };
+}
 /* ---------- Aktionen ---------- */
 function bind() {
   document.querySelectorAll("[data-theme-pick]").forEach(b => b.onclick = () => { applyTheme(b.dataset.themePick); render(); });
@@ -1236,9 +1212,9 @@ function bind() {
   const sg = $("#startg");
   if (sg) sg.onclick = async () => {
     S.target = Math.max(500, parseInt($("#tg").value) || 10000);
-    const { error } = await sb.from("games").insert({ player_names: S.sel, target: S.target, group_id: S.gid });
+    const { error } = await sb.from("games").insert({ player_names: S.sel, target: S.target });
     if (error) return toast(error.message);
-    S.sel = []; refresh();
+    S.sel = []; S._selInit = false; S.newMode = false; S.activeId = null; S.showAllPlayers = false; refresh();
   };
   const ro = $("#reopen"); if (ro) ro.onclick = reopen;
   const ab = $("#abort");
@@ -1272,14 +1248,13 @@ function bind() {
   const dg = $("#delgame");
   if (dg) dg.onclick = async () => { if (confirm("Dieses Spiel samt Statistik endgültig löschen?")) { await sb.from("games").delete().eq("id", S.openGame); S.openGame = null; refresh(); } };
   document.querySelectorAll("[data-approve]").forEach(b => b.onclick = async () => {
-    const sel = document.querySelector(`[data-grp="${b.dataset.approve}"]`);
-    const { error } = await sb.rpc("admin_approve", { p_user: b.dataset.approve, p_group: sel && sel.value ? sel.value : null });
-    if (error) return toast(error.message); loadAdmin();
+    const { error } = await sb.rpc("admin_approve", { p_user: b.dataset.approve });
+    if (error) return toast(error.message); loadAccount();
   });
   document.querySelectorAll("[data-reject]").forEach(b => b.onclick = async () => {
     if (!confirm("Diese Person ablehnen bzw. sperren?")) return;
     const { error } = await sb.rpc("admin_reject", { p_user: b.dataset.reject });
-    if (error) return toast(error.message); loadAdmin();
+    if (error) return toast(error.message); loadAccount();
   });
   const cam = $("#cam");
   if (cam) cam.onchange = async () => {
@@ -1293,61 +1268,40 @@ function bind() {
   if (np) np.onclick = async () => {
     if (!confirm("Wirklich ohne Foto beenden? Ein Foto macht die Chronik schöner.")) return;
     const g = pendingPhoto(); if (!g) return;
-    const { error } = await sb.from("game_photos").upsert({ game_id: g.id, group_id: g.group_id, path: null }, { onConflict: "game_id" });
+    const { error } = await sb.from("game_photos").upsert({ game_id: g.id, path: null }, { onConflict: "game_id" });
     if (error) return toast(error.message); refresh();
   };
   document.querySelectorAll("[data-sv]").forEach(b => b.onclick = () => { S.scoreView = b.dataset.sv; if (S.scoreView === "photos" && !S.feed) loadFeed(true); render(); });
   const more = $("#morephotos"); if (more) more.onclick = () => loadFeed(false);
   document.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { const o = $("#lb"); o.innerHTML = `<img src="${b.dataset.big}" alt="">`; o.hidden = false; });
-  const ig = $("#inv_go"); if (ig) ig.onclick = sendInvite;
-  document.querySelectorAll("[data-uninv]").forEach(b => b.onclick = async () => {
-    if (!confirm("Einladung für " + b.dataset.uninv + " löschen?")) return;
-    const { error } = await sb.rpc("admin_invite_delete", { p_email: b.dataset.uninv }); if (error) return toast(error.message);
-    S.invRes = ""; loadAdmin();
+  const inf = $("#info"); if (inf) inf.onclick = openRules;
+  document.querySelectorAll("[data-agame]").forEach(b => b.onclick = () => { S.activeId = b.dataset.agame; S.flash = ""; render(); });
+  const ng2 = $("#newother"); if (ng2) ng2.onclick = () => { S.newMode = true; S.sel = []; S._selInit = false; render(); window.scrollTo(0, 0); };
+  const bg = $("#backgame"); if (bg) bg.onclick = () => { S.newMode = false; render(); };
+  const ap = $("#allpl"); if (ap) ap.onclick = () => { S.showAllPlayers = true; render(); };
+  document.querySelectorAll("[data-defp]").forEach(b => b.onclick = async () => {
+    const n = b.dataset.defp, cur = (S.profile.default_partners || []);
+    const next = cur.includes(n) ? cur.filter(x => x !== n) : [...cur, n];
+    const { error } = await sb.rpc("set_my_defaults", { p_names: next }); if (error) return toast("Fehler: " + error.message);
+    S.profile.default_partners = next; S.cmp = null; try { localStorage.removeItem(CMP_KEY); } catch (e) {}
+    if (!activeGame()) { S.sel = []; S._selInit = false; }
+    render();
   });
-  document.querySelectorAll("[data-share]").forEach(b => b.onclick = async () => {
-    const url = b.dataset.share, text = "Ich lade dich zu 10τSEND ein, unserer App für das Würfelspiel 10.000 🎲 Einfach hier ein Konto erstellen:";
-    if (navigator.share) { try { await navigator.share({ title: "10τSEND", text, url }); } catch (e) {} }
-    else { try { await navigator.clipboard.writeText(text + " " + url); toast("Link kopiert."); } catch (e) { prompt("Link kopieren:", url); } }
-  });
-  const gsw = $("#gsw"); if (gsw) gsw.onclick = openGroupSwitch;
-  document.querySelectorAll("[data-plink]").forEach(sel => sel.onchange = async () => {
-    const { error } = await sb.from("players").update({ user_id: sel.value || null }).eq("id", sel.dataset.plink);
-    if (error) { toast(/duplicate|unique/i.test(error.message) ? "Dieses Konto ist in dieser Runde schon einem anderen Namen zugeordnet." : "Fehler: " + error.message); }
-    refresh();
-  });
-  const pg = $("#pullg"); if (pg) pg.onclick = openPullGames;
-  const ngo = $("#ng_go");
-  if (ngo) ngo.onclick = async () => {
-    const name = $("#ng_name").value.trim(); if (!name) return $("#ng_name").focus();
-    ngo.disabled = true;
-    const { data, error } = await sb.rpc("admin_create_group", { p_name: name });
-    if (error) { ngo.disabled = false; return toast("Fehler: " + error.message); }
-    await adminReload();
-    openJoinQR(data);
-  };
-  document.querySelectorAll("[data-gren]").forEach(b => b.onclick = async () => {
-    const g = S.groups.find(x => x.id === b.dataset.gren); const name = prompt("Neuer Name der Runde:", g ? g.name : ""); if (!name || !name.trim()) return;
-    const { error } = await sb.rpc("admin_rename_group", { p_group: b.dataset.gren, p_name: name }); if (error) return toast("Fehler: " + error.message);
-    adminReload();
-  });
-  document.querySelectorAll("[data-grem]").forEach(b => b.onclick = async () => {
-    const [gid, uid] = b.dataset.grem.split("|"); const g = S.groups.find(x => x.id === gid); const m = g && g.members.find(x => x.user_id === uid);
-    if (!confirm(`${m ? m.name : "Diese Person"} aus „${g ? g.name : ""}“ entfernen? Die Spiele bleiben in der Runde.`)) return;
-    const { error } = await sb.rpc("admin_remove_member", { p_user: uid, p_group: gid }); if (error) return toast("Fehler: " + error.message);
-    adminReload();
-  });
-  document.querySelectorAll("[data-gadd]").forEach(sel => sel.onchange = async () => {
+  document.querySelectorAll("[data-assign]").forEach(sel => sel.onchange = async () => {
     if (!sel.value) return;
-    const { error } = await sb.rpc("admin_add_member", { p_user: sel.value, p_group: sel.dataset.gadd }); if (error) return toast("Fehler: " + error.message);
-    adminReload();
+    const acc = (S.members || []).find(m => m.user_id === sel.value); const guest = (S.overview || []).find(p => p.id === sel.dataset.assign);
+    if (!confirm(`„${guest ? guest.name : ""}“ gehört zum Konto ${acc ? acc.display_name || acc.email : ""}? Die Spiele von „${guest ? guest.name : ""}“ zählen dann zu diesem Konto und die Person sieht sie in ihrer App.`)) { sel.value = ""; return; }
+    const { data, error } = await sb.rpc("admin_assign_guest", { p_guest: sel.dataset.assign, p_user: sel.value });
+    if (error) { sel.value = ""; return toast("Fehler: " + error.message); }
+    toast(`Zugeordnet. Das Konto spielt jetzt als „${data}“.`); await refresh(); loadAccount();
   });
-  document.querySelectorAll("[data-gqr]").forEach(b => b.onclick = () => openJoinQR(b.dataset.gqr));
-  const ru = $("#rules");
-  if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
-    S.rules = ru.value;
-    const { error } = await sb.from("notes").upsert({ group_id: S.gid, key: "house_rules", value: ru.value }, { onConflict: "group_id,key" });
-    $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); }; }
+  document.querySelectorAll("[data-delp]").forEach(b => b.onclick = async () => {
+    if (!confirm("Diesen Gast-Namen löschen?")) return;
+    const { error } = await sb.rpc("admin_delete_player", { p_id: b.dataset.delp }); if (error) return toast("Fehler: " + error.message);
+    await refresh(); loadAccount();
+  });
+  const nq = $("#newqr"); if (nq) nq.onclick = () => openJoinQR();
+  const so = $("#signout"); if (so) so.onclick = async () => { if (!confirm("Wirklich abmelden?")) return; await sb.auth.signOut(); location.href = location.pathname; };
 }
 
 async function finishGame(g, winner) {
@@ -1380,7 +1334,7 @@ function showSuggestions(q, exclude, box, hint, pick) {
 async function ensurePlayer(name) {
   const ex = S.players.find(p => normName(p.name) === normName(name));
   if (ex) return ex.name;
-  const { error } = await sb.from("players").insert({ name, group_id: S.gid });
+  const { error } = await sb.from("players").insert({ name });
   if (error) throw error;
   return name;
 }
@@ -1394,72 +1348,29 @@ function openSheet(html) {
 }
 function closeSheet() { const sh = $("#sheet"); sh.hidden = true; sh.innerHTML = ""; }
 
-/* ---------- Runde wechseln ---------- */
-async function openGroupSwitch() {
-  await loadGroups();
-  const sh = openSheet(`<h2>Runde wechseln</h2><div class="glist">${S.myGroups.map(g => `<button class="gitem ${g.id === S.gid ? "on" : ""}" data-gpick="${g.id}">
-      <span><b>${esc(g.name)}</b><small>${(g.members || []).map(m => esc(m.name)).join(", ")}</small></span>
-      <span>${S.activeIn && S.activeIn.has(g.id) ? "🎲" : ""}${g.id === S.gid ? " ✓" : ""}</span></button>`).join("")}</div>
-    <button class="ghost" id="gclose" style="width:100%">Schließen</button>`);
-  sh.querySelectorAll("[data-gpick]").forEach(b => b.onclick = () => { closeSheet(); switchGroup(b.dataset.gpick); window.scrollTo(0, 0); });
-  $("#gclose").onclick = closeSheet;
-}
-
 /* ---------- Admin: Beitritts-QR ---------- */
-async function adminReload() { await loadGroups(); await loadAdmin(); render(); }
+
 let _qrLib;
 function loadQRLib() { return _qrLib || (_qrLib = new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "qrcode.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); })); }
-async function openJoinQR(gid) {
-  const g = (S.groups || []).find(x => x.id === gid) || (S.myGroups || []).find(x => x.id === gid) || { name: "" };
-  openSheet(`<h2>Beitreten: ${esc(g.name)}</h2><p class="small mute" style="margin:0">Lade …</p>`);
-  const [{ data: tok, error }] = await Promise.all([sb.rpc("admin_join_link", { p_group: gid }), loadQRLib().catch(() => null)]);
+async function openJoinQR() {
+  openSheet(`<h2>Neues Konto</h2><p class="small mute" style="margin:0">Lade …</p>`);
+  const [{ data: tok, error }] = await Promise.all([sb.rpc("admin_join_link", {}), loadQRLib().catch(() => null)]);
   if (error) { closeSheet(); return toast("Fehler: " + error.message); }
   const link = location.origin + location.pathname + "?beitreten=" + tok;
   let svg = "";
   if (window.qrcode) { const q = qrcode(0, "M"); q.addData(link); q.make(); svg = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
-  const sh = openSheet(`<h2>Beitreten: ${esc(g.name)}</h2>
+  const sh = openSheet(`<h2>Neues Konto für 10τSEND</h2>
     <div class="qrbox">${svg || '<p style="color:#241c52;margin:0">QR konnte nicht geladen werden – nutze den Link.</p>'}</div>
     <p class="small mute" style="margin:0;text-align:center">Mit der Handy-Kamera scannen. Gilt für <b>eine</b> Person und 7 Tage. Wer beitritt, ist sofort freigeschaltet.</p>
     <button class="primary" id="qshare">Link teilen (WhatsApp, iMessage …)</button>
     <div class="row"><button class="ghost grow" id="qnew">Neuer Code</button><button class="ghost grow" id="qclose">Fertig</button></div>`);
   $("#qshare").onclick = async () => {
-    const text = `Komm in unsere 10τSEND-Runde „${g.name}“ 🎲 Einfach den Link öffnen und ein Konto anlegen (oder einloggen):`;
+    const text = `Komm zu 10τSEND, unserer App fürs Würfelspiel 10.000 🎲 Einfach den Link öffnen und ein Konto anlegen:`;
     if (navigator.share) { try { await navigator.share({ title: "10τSEND", text, url: link }); } catch (e) {} }
     else { try { await navigator.clipboard.writeText(text + " " + link); toast("Link kopiert."); } catch (e) { prompt("Link kopieren:", link); } }
   };
-  $("#qnew").onclick = () => openJoinQR(gid);
-  $("#qclose").onclick = () => { closeSheet(); adminReload(); };
-}
-
-/* ---------- Alte Spiele aus anderen Runden holen ---------- */
-async function openPullGames() {
-  const others = S.myGroups.filter(g => g.id !== S.gid);
-  openSheet(`<h2>Spiele hierher holen</h2><p class="small mute" style="margin:0">Lade …</p>`);
-  const { data, error } = await sb.from("games").select("id,group_id,player_names,winner,ended_at").in("group_id", others.map(g => g.id)).not("ended_at", "is", null).order("ended_at");
-  if (error) { closeSheet(); return toast("Fehler: " + error.message); }
-  const games = data || [];
-  const names = [...new Set(games.flatMap(g => g.player_names))].sort((a, b) => a.localeCompare(b));
-  const pick = new Set();
-  const gname = id => (others.find(g => g.id === id) || {}).name || "";
-  const draw = () => {
-    const hit = pick.size ? games.filter(g => g.player_names.every(n => pick.has(n))) : [];
-    const sh = openSheet(`<h2>Spiele hierher holen</h2>
-      <p class="small mute" style="margin:0">Wähle, wer mitgespielt hat. Es werden nur Spiele gezeigt, in denen <b>ausschließlich</b> diese Personen gespielt haben. Sie wandern dann von ihrer alten Runde nach „${esc(curGroup().name)}“.</p>
-      <div class="chips">${names.map(n => `<button class="chip ${pick.has(n) ? "on" : ""}" data-mvn="${esc(n)}">${esc(n)}</button>`).join("") || '<span class="small mute">In deinen anderen Runden gibt es keine beendeten Spiele.</span>'}</div>
-      ${pick.size ? `<div class="mvlist">${hit.map(g => `<div>${dstr(g.ended_at)} · ${g.player_names.map(esc).join(", ")} · 🏆 ${esc(g.winner || "")} <span class="mute">(${esc(gname(g.group_id))})</span></div>`).join("") || '<span class="mute">Keine passenden Spiele.</span>'}</div>` : ""}
-      <button class="primary" id="mvgo" ${hit.length ? "" : "disabled"}>${hit.length} ${hit.length === 1 ? "Spiel" : "Spiele"} hierher verschieben</button>
-      <button class="ghost" id="mvclose">Abbrechen</button>`);
-    sh.querySelectorAll("[data-mvn]").forEach(b => b.onclick = () => { const n = b.dataset.mvn; pick.has(n) ? pick.delete(n) : pick.add(n); draw(); });
-    $("#mvclose").onclick = closeSheet;
-    $("#mvgo").onclick = async () => {
-      if (!confirm(`${hit.length} ${hit.length === 1 ? "Spiel" : "Spiele"} nach „${curGroup().name}“ verschieben? In der alten Runde ${hit.length === 1 ? "taucht es" : "tauchen sie"} dann nicht mehr auf.`)) return;
-      $("#mvgo").disabled = true;
-      const { data: n, error: e2 } = await sb.rpc("move_games", { p_ids: hit.map(g => g.id), p_to: S.gid });
-      if (e2) { $("#mvgo").disabled = false; return toast("Fehler: " + e2.message); }
-      closeSheet(); toast(`${n} ${n === 1 ? "Spiel" : "Spiele"} verschoben.`); refresh();
-    };
-  };
-  draw();
+  $("#qnew").onclick = () => openJoinQR();
+  $("#qclose").onclick = () => { closeSheet(); loadAccount(); };
 }
 
 /* ---------- Spieler während des Spiels hinzufügen ---------- */
@@ -1540,7 +1451,7 @@ async function addRound(points) {
     const g = activeGame(), st = gs(g);
     S.flash = "";
     if (points === 0 && nextIsPenalty(st, st.next)) { points = -500; S.flash = st.next + ": 3× Null in Folge, −500 Punkte."; }
-    const { error } = await sb.from("rounds").insert({ game_id: g.id, player: st.next, points, group_id: g.group_id });
+    const { error } = await sb.from("rounds").insert({ game_id: g.id, player: st.next, points });
     if (error) return toast(error.message);
     await refresh();
     const g2 = activeGame();
@@ -1561,7 +1472,7 @@ async function reopen() {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- Update-Hinweis: version.json wird bei jedem Deploy hochgezählt ---------- */
-const APP_VERSION = "2026-12-29.2";
+const APP_VERSION = "2026-12-29.3";
 let _vt = 0;
 async function checkVersion() {
   if (Date.now() - _vt < 30000) return; _vt = Date.now();
