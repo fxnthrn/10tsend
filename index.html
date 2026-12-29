@@ -205,7 +205,7 @@ html[data-theme] .iconbtn{background:var(--card2);color:var(--ink);border:1.5px 
 .hint{font-size:13px;color:var(--mute);margin:6px 2px 0;min-height:18px}
 #sheet{position:fixed;inset:0;z-index:30;background:rgba(10,6,30,.55);display:flex;align-items:flex-end;justify-content:center}
 #sheet[hidden]{display:none}
-#sheet .box{width:100%;max-width:560px;background:var(--card);border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:sheetup .25s ease}
+#sheet .box{max-height:80vh;max-height:82svh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%;max-width:560px;background:var(--card);border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:sheetup .25s ease}
 html[data-theme] #sheet .box{background:var(--card)}
 html[data-theme] #sheet button.ghost{color:var(--mute)}
 #sheet h2{margin:0;color:var(--ink);font-size:20px;text-transform:none;letter-spacing:0}
@@ -249,11 +249,9 @@ html[data-theme] .plink{background:var(--deep);border-color:var(--line2);color:v
 .qrbox{background:#fff;border-radius:20px;padding:14px;margin:0 auto;width:min(260px,70vw)}
 .qrbox svg{display:block;width:100%;height:auto}
 .mvlist{max-height:34vh;overflow:auto;display:grid;gap:4px;font-size:13px}
+.infobtn.on{background:var(--accent) !important;color:var(--accent-ink) !important}
 .infobtn{margin-left:auto;width:34px;height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 17px Georgia,"Times New Roman",serif;font-style:italic;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 html[data-theme] .infobtn{background:var(--card2);color:var(--ink);border:1.5px solid var(--line2);border-radius:50%}
-#sheet .box.tall{max-height:88vh;overflow:hidden;display:flex;flex-direction:column}
-.rscroll{overflow:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
-.rscroll textarea{min-height:160px}
 .chip .ord{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--accent-ink);color:var(--accent);font-size:11px;margin-right:6px}
 .ghostchip{opacity:.75;border-style:dashed !important}
 .agsw{margin:0 0 6px}.agsw .chip{font-size:13px;padding:7px 12px}
@@ -337,7 +335,7 @@ function logoSvg(size) {
   const id = "lg" + (_lg++);
   return `<svg class="logo" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="10τSEND"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2e2468"/><stop offset="1" stop-color="#14102c"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#${id})"/><g transform="translate(58.2 193.6) scale(0.78)"><clipPath id="CX${id}"><rect x="-2" y="0" width="144" height="160"/></clipPath><g clip-path="url(#CX${id})" fill="none" stroke="#f6f2ff" stroke-width="36"><path d="M-14 -17 L154 177 M154 -17 L-14 177"/></g></g><g transform="translate(201.4 193.6) scale(0.78)"><g fill="none" stroke="#ff9ec7" stroke-width="34" stroke-linejoin="miter"><path d="M0 17 H140 M70 17 V98 A45 45 0 0 0 115 143 H128"/></g></g><g transform="translate(344.6 193.6) scale(0.78)"><g fill="#80d6ff"><path d="M0 66 L132 0 L62 92 Z"/><path d="M140 12 L92 160 L72 104 Z"/></g></g></svg>`;
 }
-const brandBar = () => `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b><button class="infobtn" id="info" aria-label="Regeln">i</button></div>`;
+const brandBar = () => `<div class="brand">${logoSvg(30)}<b>10<span>τ</span>SEND</b><button class="infobtn ${S.tab === "info" ? "on" : ""}" id="info" aria-label="Regeln">i</button></div>`;
 
 /* ---------- Daten ---------- */
 /* Supabase liefert pro Abfrage max. 1000 Zeilen -> seitenweise holen */
@@ -520,7 +518,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
 function render() {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   const el = $("#app");
-  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : viewAccount();
+  const body = S.tab === "game" ? viewGame() : S.tab === "stats" ? viewStats() : S.tab === "score" ? viewScore() : S.tab === "history" ? (S.openGame ? viewGameDetail(S.openGame) : viewHistory()) : S.tab === "info" ? viewInfo() : viewAccount();
   el.innerHTML = brandBar() + body;
   bind();
   // Konfetti, sobald das gerade gespielte Spiel endet (auch auf dem zweiten Handy per Live-Sync)
@@ -1174,19 +1172,18 @@ function rulesHtml() {
     </div>`;
 }
 function openRules() {
-  const sh = openSheet(`<div class="row" style="justify-content:space-between"><h2>Regeln</h2><button class="ghost" id="rclose" style="padding:6px 10px">Schließen</button></div>
-    <div class="rscroll">${rulesHtml()}
-      <h2 style="margin-top:16px">Hausregeln</h2>
-      <p class="small mute" style="margin:0 0 6px">Gemeinsame Notizen für alle. Speichert automatisch.</p>
-      <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
-      <p class="small mute" id="saved"></p></div>`);
-  sh.querySelector(".box").classList.add("tall");
-  $("#rclose").onclick = closeSheet;
-  const ru = $("#rules"); let t;
-  ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
-    S.rules = ru.value;
-    const { error } = await sb.from("app_notes").upsert({ key: "house_rules", value: ru.value, updated_at: new Date().toISOString() }, { onConflict: "key" });
-    $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); };
+  if (S.tab === "info") { S.tab = S.prevTab || "game"; }
+  else { S.prevTab = S.tab; S.tab = "info"; }
+  closeSheet(); render(); window.scrollTo(0, 0);
+}
+function viewInfo() {
+  return `<button class="ghost" id="infoback" style="padding:4px 0">‹ Zurück</button>
+    <h1>Regeln</h1>
+    ${rulesHtml()}
+    <h2>Hausregeln</h2>
+    <p class="small mute" style="margin:0 0 6px">Gemeinsame Notizen für alle. Speichert automatisch.</p>
+    <textarea id="rules" placeholder="z. B. Einstieg ab 350 Punkten, 3× Null hintereinander = −500 …">${esc(S.rules)}</textarea>
+    <p class="small mute" id="saved"></p>`;
 }
 /* ---------- Aktionen ---------- */
 function bind() {
@@ -1275,6 +1272,12 @@ function bind() {
   const more = $("#morephotos"); if (more) more.onclick = () => loadFeed(false);
   document.querySelectorAll("[data-big]").forEach(b => b.onclick = () => { const o = $("#lb"); o.innerHTML = `<img src="${b.dataset.big}" alt="">`; o.hidden = false; });
   const inf = $("#info"); if (inf) inf.onclick = openRules;
+  const ib = $("#infoback"); if (ib) ib.onclick = openRules;
+  const ru = $("#rules");
+  if (ru) { let t; ru.oninput = () => { clearTimeout(t); $("#saved").textContent = "…"; t = setTimeout(async () => {
+    S.rules = ru.value;
+    const { error } = await sb.from("app_notes").upsert({ key: "house_rules", value: ru.value, updated_at: new Date().toISOString() }, { onConflict: "key" });
+    $("#saved").textContent = error ? "Fehler beim Speichern" : "Gespeichert ✓"; }, 700); }; }
   document.querySelectorAll("[data-agame]").forEach(b => b.onclick = () => { S.activeId = b.dataset.agame; S.flash = ""; render(); });
   const ng2 = $("#newother"); if (ng2) ng2.onclick = () => { S.newMode = true; S.sel = []; S._selInit = false; render(); window.scrollTo(0, 0); };
   const bg = $("#backgame"); if (bg) bg.onclick = () => { S.newMode = false; render(); };
@@ -1472,7 +1475,7 @@ async function reopen() {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 /* ---------- Update-Hinweis: version.json wird bei jedem Deploy hochgezählt ---------- */
-const APP_VERSION = "2026-12-29.3";
+const APP_VERSION = "2026-12-29.4";
 let _vt = 0;
 async function checkVersion() {
   if (Date.now() - _vt < 30000) return; _vt = Date.now();
