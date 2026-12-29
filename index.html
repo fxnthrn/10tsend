@@ -228,6 +228,9 @@ html[data-theme] #sheet button.ghost{color:var(--mute)}
 html[data-theme] .invbtn{border-radius:20px}
 a.invlink{text-decoration:none;font-weight:600;font-size:14px;padding:10px}
 html[data-theme] a.invlink{color:var(--mute)}
+#upd{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:50;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 16px;border-radius:18px;background:var(--accent);color:var(--accent-ink);font-weight:700;box-shadow:0 10px 28px rgba(40,20,120,.35);animation:sheetup .3s ease}
+#upd[hidden]{display:none}
+#upd button{background:var(--accent-ink);color:var(--accent);padding:9px 14px;border-radius:12px;font-weight:700}
 .pill{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;font-size:11px;margin-left:6px;text-transform:none;letter-spacing:0}
 /* ===== Looks: lila (Lila Kontrast) & night (Nacht Pastell) ===== */
 html[data-theme="lila"]{--bg:#e7e0ff;--card:#2a2160;--card2:#352b78;--deep:#1f1850;--line:#3d3482;--line2:#4a3f96;--ink:#f6f2ff;--mute:#b3abe3;--accent:#ff8fc0;--accent-ink:#2a1030;--p0:#ff9ec7;--p1:#80d6ff;--p2:#86f0c8;--p3:#ffd18a;--h1:#241c52;--h2:#6a5cb5;--ghost:#4d4392;--err:#c2185b;--sh:0 8px 22px rgba(60,40,140,.20)}
@@ -268,6 +271,7 @@ html[data-theme="lila"] body{padding-bottom:calc(100px + env(safe-area-inset-bot
 <main id="app"></main>
 <div id="lb" hidden onclick="this.hidden=true"></div>
 <div id="sheet" hidden></div>
+<div id="upd" hidden><span>✨ Neue Version verfügbar</span><button id="updbtn">Aktualisieren</button></div>
 <nav id="nav" hidden>
   <button data-tab="game"><span>🎲</span>Spiel</button>
   <button data-tab="stats"><span>📊</span>Statistik</button>
@@ -1354,6 +1358,23 @@ async function reopen() {
 }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ---------- Update-Hinweis: version.json wird bei jedem Deploy hochgezählt ---------- */
+const APP_VERSION = "2026-12-29.1";
+let _vt = 0;
+async function checkVersion() {
+  if (Date.now() - _vt < 30000) return; _vt = Date.now();
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const { v } = await r.json();
+    if (v && v !== APP_VERSION) $("#upd").hidden = false;
+  } catch (e) {}
+}
+$("#updbtn").onclick = () => { $("#updbtn").textContent = "Lade …"; location.reload(); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkVersion(); });
+setInterval(checkVersion, 10 * 60 * 1000);
+checkVersion();
 boot();
 </script>
 </body>
